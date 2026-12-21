@@ -14,6 +14,7 @@ function isInScriptsFolder(path: string): boolean {
 /** Look at the picked files first, so the UI can ask about name clashes. */
 export async function checkImport(paths: string[]): Promise<ImportCheck> {
   const check: ImportCheck = { ok: [], clashes: [], invalid: [] }
+  const seen = new Set<string>() // two picked files can have the same name (from different folders)
   for (const path of paths) {
     const name = basename(path)
     if (extname(name).toLowerCase() !== '.ahk') {
@@ -31,10 +32,13 @@ export async function checkImport(paths: string[]): Promise<ImportCheck> {
       check.invalid.push({ name, reason: "can't be read or has an unusual name" })
       continue
     }
-    const taken = await stat(scriptPath(name)).then(
-      () => true,
-      () => false
-    )
+    const taken =
+      seen.has(name.toLowerCase()) ||
+      (await stat(scriptPath(name)).then(
+        () => true,
+        () => false
+      ))
+    seen.add(name.toLowerCase())
     ;(taken ? check.clashes : check.ok).push({ path, name })
   }
   return check

@@ -31,13 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: one unreadable script no longer hides the rest`
+- Commit/PR: `fix: ask when two added scripts share a name`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `scripts.ts`: a file Windows won't open gets its own card with a note
-  - `runner.ts`: a script that can't be opened shows an error on its card
+  - `importScripts.ts`: same-named files picked together count as a name clash (Rename or Skip)
+  - `tray.ts`: only the newest menu rebuild is used
 - User-visible impact:
-  - The list still loads, and the other "Run at startup" scripts still start
+  - Adding two files with the same name no longer says "couldn't copy it"
 - Known risk/regression:
   - None
 
@@ -287,7 +287,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 - Renderer packages (react, monaco) are **devDependencies**: vite bundles them. Only main-process packages (electron-updater) go in `dependencies`, or the installer grows.
 - Building an installer into a very long output path made makensis fail; build into `dist/` (git-ignored).
 
-- Decided: quitting the app (tray **Quit**, or an update) stops the AHK processes it started (`before-quit` → `stopAll`). At Windows shutdown `before-quit` doesn't run; Windows closes the scripts itself. Closing the window does NOT quit.
+- Decided: quitting the app (tray **Quit**, or an update) stops the AHK processes it started (`before-quit` → `stopAll`). At Windows shutdown `before-quit` doesn't run; Windows closes the scripts itself. Left that way on purpose: Windows lets a script's `OnExit` code run first, our stop wouldn't. Closing the window does NOT quit.
 - Script encodings: older scripts may be ANSI or UTF-16. Always read with `readText` and save with `saveText` (`textFiles.ts`), never `readFile(…, 'utf8')`. Saving keeps UTF-16; the rest becomes UTF-8, with a BOM if the code has letters like é (AHK v1 needs the BOM).
 - Change settings only through `changeSettings` in `settings.ts` (one at a time). Load + save by hand loses changes.
 - Stopping a script ends only the script, never programs it opened (no `taskkill /T`): that would close the user's browser or Word.

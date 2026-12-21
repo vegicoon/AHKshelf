@@ -14,9 +14,12 @@ export function createTray(showWindow: () => void, quit: () => void): Tray {
   tray.setToolTip('AHK Shelf')
   tray.on('click', showWindow)
 
+  let latest = 0
   const rebuild = async () => {
     if (!tray) return
+    const mine = ++latest
     const { scripts } = await listScripts().catch(() => ({ scripts: [] }))
+    if (mine !== latest) return // a newer rebuild is on its way; don't replace it with old news
     const { running } = getRunnerState()
 
     const scriptItems = scripts.length
