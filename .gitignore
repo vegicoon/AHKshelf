@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+dist_electron/
+release/
+*.exe
+*.log
+.env
+.claude/settings.local.json
