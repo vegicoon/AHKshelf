@@ -31,13 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `chore: release 0.2.2`
+- Commit/PR: `fix: v1/v2 guess ignores comments and quoted text`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `package.json` version 0.2.1 → 0.2.2
-  - Contains the 6 fixes from Venice's code review
+  - `detectVersion.ts`: comments, quoted text and hotstring text no longer count
+  - `#Requires AutoHotkey >=2.0` (and `<2.0` etc.) is understood
 - User-visible impact:
-  - Safer saving, settings, start/stop, updates and installer
+  - Fewer wrong v1/v2 badges
 - Known risk/regression:
   - None
 
@@ -90,7 +90,8 @@ Electron main process
 ### Detection (in this order)
 1. Look for `#Requires AutoHotkey v2` → **v2**
 2. Look for `#Requires AutoHotkey v1` → **v1**
-3. No directive? Guess from syntax:
+   - Also with operators: `>=2.0` → v2, `>=1.1 <2.0` → v1. A `#Requires` inside a comment doesn't count
+3. No directive? Guess from syntax (comments, quoted text and hotstring text don't count):
    - v1 hints: `MsgBox, text`, `%var%`, `:=` mixed with `=` assigns, `IfWinExist`
    - v2 hints: `MsgBox("text")`, function-call style everywhere, `=>`
 4. Still unsure → ask AutoHotkey v2 to check it **without running it** (`AutoHotkey64.exe /Validate /ErrorStdOut file`, `src/main/validateV2.ts`)
