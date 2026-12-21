@@ -31,17 +31,17 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: upgrade v1 scripts to v2 with a before/after check` (not pushed)
-- Build step (1-9): 8
+- Commit/PR: `fix: catch v2 warnings before saving an upgrade` (not pushed; on top of the step 8 commit)
+- Build step (1-9): 8 (fix)
 - What changed (1-3 lines):
-  - Bundled converter in `resources/converter/` + `convert-cli.ahk`; `upgrade.ts`; IPC `upgrade:preview` / `upgrade:apply`
-  - `UpgradeDiff` (Monaco DiffEditor); Monaco icon font now loaded (`codicon.css` import + CSP `font-src file:`)
-  - Env `AHK_CANVAS_PROFILE` = separate profile, so a test copy can run next to the real app
+  - New `checkV2.ts`: v2 `/Validate` through a wrapper so warnings come back as text (no hanging dialog); IPC `upgrade:check`
+  - Upgrade preview removes unreachable `return` lines and shows the v2 check (errors/warnings, re-checks while editing)
+  - `validateV2.ts` uses the wrapper with warnings off
 - User-visible impact:
-  - v1 scripts get an Upgrade button; you check the diff and choose Save or Cancel
+  - Upgraded scripts no longer start with a "This line will never execute" warning; problems show before saving
 - Known risk/regression:
-  - Converter output may need hand fixes (it says so in `; V1toV2:` comments)
-  - Step 9 must ship `resources/converter` as extraResources (path code already expects `process.resourcesPath\converter`)
+  - Converter output may still need hand fixes; the check panel shows what AHK finds
+  - Step 9 must ship `resources/converter` as extraResources (path code already expects `process.resourcesPath\\converter`)
 
 ### Blockers/Questions
 
@@ -160,6 +160,7 @@ Each step is small and testable. Finish + commit one before the next.
   - `validateV2.ts` — load-only v2 check for scripts the rules can't place
   - `settings.ts` — load/save `settings.json`
   - `upgrade.ts` — v1 → v2 convert preview + apply with backup
+  - `checkV2.ts` — load code with v2 `/Validate` and collect errors + warnings
   - `startup.ts` — Windows login item + start "Run at startup" scripts
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
 - `src/renderer/` — React UI
@@ -216,6 +217,7 @@ Each step is small and testable. Finish + commit one before the next.
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
 - Only one copy of the app runs; opening it again shows the existing window
 - v1 cards have **Upgrade to v2…** → side-by-side diff (right side editable) → **Save as v2** or **Cancel**; v1 original backed up to `scripts\backups` first
+- The upgrade screen runs the AutoHotkey v2 check (runs no code) and lists errors/warnings with line links; it re-checks as you edit. Leftover unreachable `return` lines are taken out automatically
 
 ### Planned
 - [ ] Delete (and rename) scripts
@@ -243,6 +245,8 @@ Each step is small and testable. Finish + commit one before the next.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.
 - Packaging on Windows may need an admin terminal (code-sign tool extraction failed last time).
 - Testing the Windows startup toggle edits `HKCU\...\CurrentVersion\Run`: always switch it back off after a test.
+- `/Validate` on a script with a `#Warn` problem pops a warning box and waits forever. Always validate through `checkV2.ts` (wrapper sets `#Warn All, StdOut` or `Off`).
+- The converter can leave an unreachable `return` at the end (after the v1 auto-execute `return`); v2 warns on every start. `removeUnreachableReturns` drops it.
 - A running dev copy blocks test copies (one-copy rule): set `AHK_CANVAS_PROFILE` to a temp folder for tests.
 - Test with copies: set `AHK_CANVAS_SCRIPTS` to a temp folder so real scripts aren't touched.
 - `monaco-editor` pins an old `dompurify`; `overrides` in package.json forces the patched one.

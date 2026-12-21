@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { UpgradePreview } from '../shared/types'
 import { findAhkExes } from './ahkExes'
+import { checkV2Code, removeUnreachableReturns } from './checkV2'
 import { getScriptsFolder, readScript, saveScript, scriptPath } from './scripts'
 import { setVersionOverride } from './settings'
 
@@ -56,8 +57,12 @@ export async function previewUpgrade(id: string): Promise<UpgradePreview> {
     let after = await readFile(out, 'utf8')
     after = after.replace(/^﻿/, '') // converter writes a BOM; keep it out of the editor
     // Keep the file's line endings the same as before
-    after = after.replace(/\r?\n/g, before.includes('\r\n') ? '\r\n' : '\n')
-    return { before, after: addRequiresV2(after), notes: stderr.trim() }
+    after = addRequiresV2(after.replace(/\r?\n/g, before.includes('\r\n') ? '\r\n' : '\n'))
+    // Clean up what v2 would warn about every start, then show anything left before saving
+    const folder = getScriptsFolder()
+    const cleaned = await removeUnreachableReturns(after, folder)
+    const check = await checkV2Code(cleaned.code, folder)
+    return { before, after: cleaned.code, notes: stderr.trim(), removedReturns: cleaned.removed, check }
   } finally {
     await rm(out, { force: true })
   }

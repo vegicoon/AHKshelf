@@ -17,7 +17,8 @@ const api: Api = {
     setVersion: (id, version) => ipcRenderer.invoke('scripts:setVersion', id, version),
     setRunAtStartup: (id, on) => ipcRenderer.invoke('scripts:setRunAtStartup', id, on),
     previewUpgrade: (id) => ipcRenderer.invoke('upgrade:preview', id),
-    applyUpgrade: (id, code) => ipcRenderer.invoke('upgrade:apply', id, code)
+    applyUpgrade: (id, code) => ipcRenderer.invoke('upgrade:apply', id, code),
+    checkV2: (code) => ipcRenderer.invoke('upgrade:check', code)
   },
   app: {
     getLaunchAtStartup: () => ipcRenderer.invoke('app:getLaunchAtStartup'),

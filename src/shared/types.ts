@@ -38,6 +38,21 @@ export interface UpgradePreview {
   before: string // the v1 code now
   after: string // converted v2 code (lines with "; V1toV2:" are converter notes)
   notes: string // anything the converter printed
+  removedReturns: number // leftover `return` lines that could never run, already taken out
+  check: V2Check // what AutoHotkey v2 says about `after`
+}
+
+/** One thing AutoHotkey v2 reported while loading code. line = null when it's not in this script. */
+export interface V2Problem {
+  kind: 'error' | 'warning'
+  line: number | null
+  message: string
+}
+
+/** Result of loading code with AutoHotkey v2 /Validate (runs nothing). ran = false: v2 not installed. */
+export interface V2Check {
+  ran: boolean
+  problems: V2Problem[]
 }
 
 /** Where the AutoHotkey exes are. null = not installed. */
@@ -69,6 +84,7 @@ export interface Api {
     setRunAtStartup: (id: string, on: boolean) => Promise<void> // IPC: scripts:setRunAtStartup
     previewUpgrade: (id: string) => Promise<UpgradePreview> // IPC: upgrade:preview (saves nothing)
     applyUpgrade: (id: string, code: string) => Promise<string> // IPC: upgrade:apply → backup file path
+    checkV2: (code: string) => Promise<V2Check> // IPC: upgrade:check (loads the code with v2, runs nothing)
   }
   app: {
     getLaunchAtStartup: () => Promise<boolean> // IPC: app:getLaunchAtStartup

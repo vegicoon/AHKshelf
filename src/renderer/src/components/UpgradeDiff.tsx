@@ -1,7 +1,7 @@
 import { DiffEditor } from '@monaco-editor/react'
 import type * as Monaco from 'monaco-editor/editor/editor.api'
 import { useEffect, useRef, useState } from 'react'
-import type { UpgradePreview } from '../../../shared/types'
+import type { UpgradePreview, V2Check } from '../../../shared/types'
 import { Button } from './ui/Button'
 
 interface Props {
@@ -15,14 +15,43 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
   const [preview, setPreview] = useState<UpgradePreview | null>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [check, setCheck] = useState<V2Check | null>(null)
+  const [checking, setChecking] = useState(false)
   const editorRef = useRef<Monaco.editor.IStandaloneDiffEditor | null>(null)
+  const checkTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     window.api.scripts
       .previewUpgrade(scriptId)
-      .then(setPreview)
+      .then((p) => {
+        setPreview(p)
+        setCheck(p.check)
+      })
       .catch((e) => setError(String(e).replace(/^.*?Error: /, '')))
+    return () => clearTimeout(checkTimer.current)
   }, [scriptId])
+
+  // Re-check with AutoHotkey v2 a moment after the right side is edited
+  const recheckSoon = () => {
+    clearTimeout(checkTimer.current)
+    setChecking(true)
+    checkTimer.current = setTimeout(async () => {
+      const code = editorRef.current?.getModifiedEditor().getValue() ?? ''
+      try {
+        setCheck(await window.api.scripts.checkV2(code))
+      } finally {
+        setChecking(false)
+      }
+    }, 800)
+  }
+
+  const goToLine = (line: number) => {
+    const ed = editorRef.current?.getModifiedEditor()
+    if (!ed) return
+    ed.revealLineInCenter(line)
+    ed.setPosition({ lineNumber: line, column: 1 })
+    ed.focus()
+  }
 
   const save = async () => {
     const code = editorRef.current?.getModifiedEditor().getValue() ?? preview?.after
@@ -53,6 +82,10 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
         <code>scripts\backups</code> first.
       </p>
 
+      {preview && (
+        <CheckPanel check={check} checking={checking} removedReturns={preview.removedReturns} onLine={goToLine} />
+      )}
+
       {error && <p className="bg-red-50 px-4 py-2 text-sm whitespace-pre-wrap text-red-700">{error}</p>}
       {!preview && !error && <p className="p-6 text-slate-500">Converting…</p>}
 
@@ -63,7 +96,10 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
             theme="ahk-light"
             original={preview.before}
             modified={preview.after}
-            onMount={(editor) => (editorRef.current = editor)}
+            onMount={(editor) => {
+              editorRef.current = editor
+              editor.getModifiedEditor().onDidChangeModelContent(recheckSoon)
+            }}
             options={{
               fontSize: 14,
               minimap: { enabled: false },
@@ -75,6 +111,66 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
           />
         )}
       </div>
+    </div>
+  )
+}
+
+// What AutoHotkey v2 says about the right side, so problems show up before saving
+function CheckPanel(props: {
+  check: V2Check | null
+  checking: boolean
+  removedReturns: number
+  onLine: (line: number) => void
+}) {
+  const { check, checking, removedReturns, onLine } = props
+  const problems = check?.problems ?? []
+  const hasError = problems.some((p) => p.kind === 'error')
+
+  let headline: string
+  let tone: string
+  if (checking) {
+    headline = 'Checking with AutoHotkey v2…'
+    tone = 'bg-slate-50 text-slate-600'
+  } else if (!check?.ran && !problems.length) {
+    headline = "AutoHotkey v2 isn't installed, so the code couldn't be checked."
+    tone = 'bg-slate-50 text-slate-600'
+  } else if (!problems.length) {
+    headline = '✓ AutoHotkey v2 check: no errors or warnings.'
+    tone = 'bg-green-50 text-green-800'
+  } else {
+    const n = problems.length
+    headline = hasError
+      ? `✕ AutoHotkey v2 check: this won't run yet. Fix ${n === 1 ? 'this' : `these ${n}`} first:`
+      : `⚠ AutoHotkey v2 check: ${n} warning${n === 1 ? '' : 's'} (it will run, but shows a warning box on start):`
+    tone = hasError ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'
+  }
+
+  return (
+    <div className={`border-b border-slate-200 px-4 py-1.5 text-xs ${tone}`}>
+      <p>
+        {headline}
+        {removedReturns > 0 && (
+          <span className="ml-2 text-slate-600">
+            (Took out {removedReturns} leftover <code>return</code> line{removedReturns === 1 ? '' : 's'} that could
+            never run.)
+          </span>
+        )}
+      </p>
+      {!checking && problems.length > 0 && (
+        <ul className="mt-1 max-h-24 list-none overflow-auto">
+          {problems.map((p, i) => (
+            <li key={i}>
+              {p.line ? (
+                <button className="mr-1 font-mono underline" onClick={() => onLine(p.line!)}>
+                  Line {p.line}
+                </button>
+              ) : null}
+              {p.kind === 'error' ? 'Error: ' : 'Warning: '}
+              {p.message}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
