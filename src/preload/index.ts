@@ -23,7 +23,8 @@ const api: Api = {
     setRunAtStartup: (id, on) => ipcRenderer.invoke('scripts:setRunAtStartup', id, on),
     previewUpgrade: (id) => ipcRenderer.invoke('upgrade:preview', id),
     applyUpgrade: (id, code) => ipcRenderer.invoke('upgrade:apply', id, code),
-    checkV2: (code) => ipcRenderer.invoke('upgrade:check', code)
+    checkV2: (code) => ipcRenderer.invoke('upgrade:check', code),
+    setUnsaved: (value) => ipcRenderer.invoke('editor:unsaved', value)
   },
   app: {
     getLaunchAtStartup: () => ipcRenderer.invoke('app:getLaunchAtStartup'),

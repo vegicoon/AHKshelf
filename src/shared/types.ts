@@ -91,6 +91,7 @@ export interface Api {
     previewUpgrade: (id: string) => Promise<UpgradePreview> // IPC: upgrade:preview (saves nothing)
     applyUpgrade: (id: string, code: string) => Promise<string> // IPC: upgrade:apply → backup file path
     checkV2: (code: string) => Promise<V2Check> // IPC: upgrade:check (loads the code with v2, runs nothing)
+    setUnsaved: (value: boolean) => Promise<void> // IPC: editor:unsaved (quit and update wait for it)
   }
   app: {
     getLaunchAtStartup: () => Promise<boolean> // IPC: app:getLaunchAtStartup
@@ -117,6 +118,7 @@ export interface UpdateState {
   status: 'idle' | 'available' | 'downloading' | 'ready' | 'error'
   version?: string // the new version
   percent?: number // while downloading
+  waiting?: boolean // ready, but waiting for unsaved code
   message?: string // when status = error
 }
 

@@ -41,6 +41,12 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
     }
   }, [code, scriptId, notify])
 
+  // Quitting or updating asks first / waits while there are unsaved changes
+  useEffect(() => {
+    window.api.scripts.setUnsaved(dirty)
+    return () => void window.api.scripts.setUnsaved(false)
+  }, [dirty])
+
   // Ctrl+S anywhere on the page
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

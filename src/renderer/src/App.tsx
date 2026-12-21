@@ -55,7 +55,7 @@ export default function App() {
     window.api.app.version().then(setVersionText)
     let last = ''
     const onUpdate = (u: UpdateState) => {
-      const key = `${u.status}:${u.version}`
+      const key = `${u.status}:${u.version}:${!!u.waiting}`
       if (key === last) return
       last = key
       if (u.status === 'available') {
@@ -65,6 +65,8 @@ export default function App() {
         })
       } else if (u.status === 'downloading' && u.percent === 0) {
         notify('info', `Downloading ${u.version}… AHK Shelf restarts by itself when it's done.`)
+      } else if (u.waiting) {
+        notify('info', `AHK Shelf ${u.version} is ready. You have unsaved changes, so it restarts right after you save them.`)
       } else if (u.status === 'error') {
         notify('error', `The update didn't download: ${u.message ?? 'unknown error'}`, {
           label: 'Try again',

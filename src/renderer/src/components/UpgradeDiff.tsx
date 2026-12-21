@@ -28,11 +28,15 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
         setCheck(p.check)
       })
       .catch((e) => setError(String(e).replace(/^.*?Error: /, '')))
-    return () => clearTimeout(checkTimer.current)
+    return () => {
+      clearTimeout(checkTimer.current)
+      window.api.scripts.setUnsaved(false)
+    }
   }, [scriptId])
 
   // Re-check with AutoHotkey v2 a moment after the right side is edited
   const recheckSoon = () => {
+    window.api.scripts.setUnsaved(true) // quitting asks first, an update waits
     clearTimeout(checkTimer.current)
     setChecking(true)
     checkTimer.current = setTimeout(async () => {

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu } from 'electron'
+import { app, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'node:path'
 import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
@@ -6,6 +6,7 @@ import { startUpdateCheck } from './updater'
 import { stopAll } from './runner'
 import { launchedAtLogin, startStartupScripts } from './startup'
 import { createTray, tellHiddenToTray } from './tray'
+import { hasUnsaved } from './unsaved'
 
 let win: BrowserWindow | null = null
 let quitting = false // true once the user really chose Quit
@@ -32,6 +33,22 @@ function showWindow(): void {
 function quit(): void {
   quitting = true
   app.quit()
+}
+
+/** Unsaved code in the editor? Ask first. True = go ahead and quit. */
+function okToQuit(): boolean {
+  if (!hasUnsaved()) return true
+  showWindow()
+  const choice = dialog.showMessageBoxSync({
+    type: 'warning',
+    title: 'AHK Shelf',
+    message: 'You have unsaved changes.',
+    detail: 'If you quit now, they are lost.',
+    buttons: ['Go back', 'Quit without saving'],
+    defaultId: 0,
+    cancelId: 0
+  })
+  return choice === 1
 }
 
 function createWindow(): BrowserWindow {
@@ -82,7 +99,12 @@ function start(): void {
 
 // Any quit (tray menu, update) stops every script we started: no orphaned AHK processes.
 // At Windows shutdown this doesn't run, but then Windows closes the scripts itself.
-app.on('before-quit', () => {
+app.on('before-quit', (e) => {
+  if (!okToQuit()) {
+    e.preventDefault()
+    quitting = false
+    return
+  }
   quitting = true
   stopAll()
 })

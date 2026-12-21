@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateState } from '../shared/types'
+import { hasUnsaved, onAllSaved } from './unsaved'
 
 // Auto-update from GitHub Releases (vegicoon/ahkShelf, see electron-builder.yml "publish").
 // Checks once at start (installed app only). Nothing downloads until the user clicks
@@ -17,6 +18,18 @@ export function getUpdateState(): UpdateState {
   return state
 }
 
+/** Restart into the downloaded update, but not while there's unsaved code. */
+function installSoon(): void {
+  if (state.status !== 'ready') return
+  if (hasUnsaved()) return setState({ ...state, waiting: true })
+  setTimeout(() => {
+    if (hasUnsaved()) return setState({ ...state, waiting: true }) // typed something in the meantime
+    // isSilent: no installer window; isForceRunAfter: open AHK Shelf again afterwards.
+    // Quitting stops all scripts (before-quit); "Run at startup" scripts start again on reopen.
+    autoUpdater.quitAndInstall(true, true)
+  }, 1500)
+}
+
 export function startUpdateCheck(): void {
   if (!app.isPackaged) return // dev copy: nothing to update
   autoUpdater.autoDownload = false
@@ -28,10 +41,9 @@ export function startUpdateCheck(): void {
   )
   autoUpdater.on('update-downloaded', (info) => {
     setState({ status: 'ready', version: info.version })
-    // isSilent: no installer window; isForceRunAfter: open AHK Shelf again afterwards.
-    // Quitting stops all scripts (before-quit); "Run at startup" scripts start again on reopen.
-    setTimeout(() => autoUpdater.quitAndInstall(true, true), 1500)
+    installSoon()
   })
+  onAllSaved(installSoon)
   autoUpdater.on('error', (e) => {
     // A failed check (offline, no releases yet) stays quiet; a failed download is shown.
     if (state.status === 'downloading') setState({ status: 'error', version: state.version, message: e.message })

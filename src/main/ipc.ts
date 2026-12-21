@@ -7,6 +7,7 @@ import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
 import { checkV2Code } from './checkV2'
 import { checkImport, importScripts } from './importScripts'
 import { downloadUpdate, getUpdateState } from './updater'
+import { setUnsaved } from './unsaved'
 import { applyUpgrade, previewUpgrade } from './upgrade'
 
 // Every IPC channel lives here. Name them "area:action".
@@ -76,6 +77,8 @@ export function registerIpc(): void {
 
   ipcMain.handle('update:state', () => getUpdateState())
   ipcMain.handle('update:download', () => downloadUpdate())
+
+  ipcMain.handle('editor:unsaved', (_e, value: boolean) => setUnsaved(value === true))
 
   ipcMain.handle('runner:state', () => getRunnerState())
   ipcMain.handle('runner:start', (_e, id: string) => startScript(id))

@@ -31,12 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: never replace an earlier upgrade backup`
+- Commit/PR: `fix: don't lose unsaved code when quitting or updating`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `upgrade.ts`: a backup name that's taken gets a number, like `(2)`
+  - New `src/main/unsaved.ts`: the editor and upgrade screen report unsaved edits (`editor:unsaved`)
+  - An update waits until the code is saved; Quit asks first
 - User-visible impact:
-  - Two upgrades of one script in the same second both keep their backup
+  - Typed code is no longer thrown away by "Download and restart" or tray Quit
 - Known risk/regression:
   - None
 
@@ -188,6 +189,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
   - `ipc.ts` — all IPC handlers in one place
   - `scripts.ts` — read/write/list `.ahk` files
   - `textFiles.ts` — read any encoding, save safely (temp file + rename). Scripts and settings go through here
+  - `unsaved.ts` — is there unsaved code in the window? Quit and update check it
   - `runner.ts` — start/stop AutoHotkey processes
   - `ahkExes.ts` — find the v1/v2 AutoHotkey exes
   - `detectVersion.ts` — v1/v2 detection
