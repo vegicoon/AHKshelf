@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `docs: mark 9.1 done as-is` (not pushed; also `docs: add step 9 sub-steps (9.1-9.6)`)
-- Build step (1-10): 9 (planning only, nothing built yet)
+- Commit/PR: `feat: remove the menu bar` (not pushed)
+- Build step (1-10): 9.2
 - What changed (1-3 lines):
-  - Build Plan: Evie's QoL list added as 9.1–9.6; 9.1 ticked (current behavior kept)
+  - No File / Edit / View / Window menu bar (also drops its shortcuts like Ctrl+R reload)
 - User-visible impact:
-  - None yet
+  - Cleaner window, no menu bar
 - Known risk/regression:
   - None
   - Step 10 (packaging) must ship `resources/converter` as extraResources
@@ -48,7 +48,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (next: 9.2, when Evie says go)
+  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (next: 9.3)
   - Step 10: package with electron-builder (include converter + icon; maybe admin terminal)
 
 ---
@@ -141,7 +141,7 @@ Each step is small and testable. Finish + commit one before the next.
   - Extras done with it: v2 check before saving (removes unreachable `return`s), Delete button (confirm → Recycle Bin), warning when a v2 line sits on v1 code
 - [ ] **9. QoL + extra features** — Evie's list (2026-12-21), one sub-step at a time:
   - [x] **9.1 Closing the app stops scripts** — already works: tray Quit stops all scripts; ✕ hides to tray and keeps them running. Evie: "its fine as is" (no change)
-  - [ ] **9.2 Remove the menu bar** — no File / Edit / View / Window bar
+  - [x] **9.2 Remove the menu bar** — `Menu.setApplicationMenu(null)` in `index.ts`
   - [ ] **9.3 Hide AutoHotkey's own tray icons** — running scripts shouldn't add the green "H" icon (e.g. inject `#NoTrayIcon` at launch, without editing her files)
   - [ ] **9.4 Design flavor** — restyle toward her reference screenshot (dark, purple glass look, sidebar, soft rounded cards)
   - [ ] **9.5 Notifications button** — one place where all notices land (saved, deleted, upgraded, errors...)

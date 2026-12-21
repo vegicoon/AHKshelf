@@ -1,4 +1,4 @@
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, Menu } from 'electron'
 import { join } from 'node:path'
 import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
@@ -34,6 +34,7 @@ function quit(): void {
 }
 
 function createWindow(): BrowserWindow {
+  Menu.setApplicationMenu(null) // no File / Edit / View / Window bar
   const w = new BrowserWindow({
     width: 1100,
     height: 750,
