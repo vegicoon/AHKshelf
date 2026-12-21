@@ -31,14 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: keep special letters and never half-write a script`
+- Commit/PR: `fix: stop losing settings when two change at once`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `src/main/textFiles.ts`: works out a script's encoding, and saves through a temp file + rename
-  - Upgrade gives the converter a UTF-8 copy, so older-encoded scripts convert correctly
+  - `settings.ts`: changes wait in line, and save through a temp file + rename
+  - A damaged `settings.json` is kept as `settings.json.broken` instead of being overwritten
 - User-visible impact:
-  - Opening, saving or upgrading an old script keeps letters like é, ü and “
-  - A crash during save can't leave an empty or half-written script
+  - Quick clicks on Run at startup and the version badge all stick
 - Known risk/regression:
   - None
 
@@ -288,6 +287,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 
 - Decided: quitting the app (tray **Quit**, or Windows shutdown) stops the AHK processes it started (`before-quit` → `stopAll`). Closing the window does NOT quit.
 - Script encodings: older scripts may be ANSI or UTF-16. Always read with `readText` and save with `saveText` (`textFiles.ts`), never `readFile(…, 'utf8')`. Saving keeps UTF-16; the rest becomes UTF-8, with a BOM if the code has letters like é (AHK v1 needs the BOM).
+- Change settings only through `changeSettings` in `settings.ts` (one at a time). Load + save by hand loses changes.
 - Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.
 - Edited-while-running is spotted by comparing the file's modified time to the time it was started (`runner.ts`).
 - A script can be edited outside the app. Re-read files on focus or watch the folder.
