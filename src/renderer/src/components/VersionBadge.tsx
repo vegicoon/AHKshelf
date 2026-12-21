@@ -25,7 +25,9 @@ export function VersionBadge({ script, onChange }: Props) {
           ? `You picked ${script.versionOverride} (auto-detect says ${auto})`
           : script.version === 'unknown'
             ? "Can't tell if this is v1 or v2. Pick one."
-            : `Auto-detected as ${auto}. Click to change.`
+            : script.checkedByAhk
+              ? `Auto-detected as ${auto} (AutoHotkey v2 checked the code${auto === 'v1' ? ' and rejected it' : ''}). Click to change.`
+              : `Auto-detected as ${auto}. Click to change.`
       }
       aria-label={`AutoHotkey version for ${script.name}`}
       className={`shrink-0 cursor-pointer appearance-none rounded-full border px-2 py-0.5 text-center text-xs font-semibold ${colors[script.version]}`}

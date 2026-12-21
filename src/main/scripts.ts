@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import type { AhkVersion, Script, ScriptList, Settings } from '../shared/types'
 import { detectVersion } from './detectVersion'
 import { loadSettings } from './settings'
+import { isValidV2 } from './validateV2'
 
 /**
  * Scripts live in a "scripts" folder inside the app's own folder.
@@ -66,7 +67,7 @@ export async function listScripts(): Promise<ScriptList> {
         sizeBytes: info.size,
         modifiedAt: info.mtime.toISOString(),
         description: firstComment(code),
-        ...versionInfo(f.name, code, settings)
+        ...(await versionInfo(f.name, path, code, settings))
       }
     })
   )
@@ -75,16 +76,28 @@ export async function listScripts(): Promise<ScriptList> {
   return { folder, scripts }
 }
 
-/** The version to run with: the user's pick wins over detection. */
-function versionInfo(id: string, code: string, settings: Settings) {
-  const detectedVersion = detectVersion(code)
+/**
+ * The version to run with: the user's pick wins over detection.
+ * If the rules can't tell (and the user hasn't picked), ask AutoHotkey v2 to check
+ * the code without running it: v2 accepts it → v2, otherwise → v1.
+ */
+async function versionInfo(id: string, path: string, code: string, settings: Settings) {
   const versionOverride = settings.scripts[id]?.versionOverride
-  return { detectedVersion, versionOverride, version: (versionOverride ?? detectedVersion) as AhkVersion }
+  let detectedVersion: AhkVersion = detectVersion(code)
+  let checkedByAhk = false
+  if (detectedVersion === 'unknown' && !versionOverride) {
+    const valid = await isValidV2(path)
+    if (valid !== null) {
+      detectedVersion = valid ? 'v2' : 'v1'
+      checkedByAhk = true
+    }
+  }
+  return { detectedVersion, versionOverride, checkedByAhk, version: (versionOverride ?? detectedVersion) as AhkVersion }
 }
 
 /** Version to run a script with (reads its code + settings fresh). */
 export async function runVersion(id: string): Promise<AhkVersion> {
-  return versionInfo(id, await readScript(id), await loadSettings()).version
+  return (await versionInfo(id, scriptPath(id), await readScript(id), await loadSettings())).version
 }
 
 /** Read one script's code. */

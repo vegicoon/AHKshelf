@@ -23,6 +23,7 @@ export interface Script {
   version: AhkVersion // the one used to run it: user's pick if set, else detected
   detectedVersion: AhkVersion // what detectVersion.ts guessed from the code
   versionOverride?: 'v1' | 'v2' // set when the user picked on the badge
+  checkedByAhk: boolean // rules couldn't tell, so AutoHotkey v2 checked the code (without running it)
 }
 
 export interface ScriptList {

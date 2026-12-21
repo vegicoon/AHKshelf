@@ -37,8 +37,9 @@ Style rule: short bullets. No walls of text.
   - `settings.ts` loads/saves `settings.json` (env `AHK_CANVAS_SETTINGS` overrides path, for testing)
   - `Script` now has `version` (used to run), `detectedVersion`, `versionOverride`; IPC `scripts:setVersion`
   - `VersionBadge` component on each card
+  - Follow-up commit `feat: let AutoHotkey v2 check scripts the rules can't place`: "?" scripts get checked with v2 `/Validate` (no code runs); `Script.checkedByAhk`
 - User-visible impact:
-  - Each card shows v1 / v2 / ?; click it to change. "?" must be picked before it can run
+  - Each card shows v1 / v2 / ?; click it to change. "?" is now rare (only when v2 isn't installed)
 - Known risk/regression:
   - Changing the version of a running script takes effect on the next start/Restart
 
@@ -94,8 +95,11 @@ Electron main process
 3. No directive? Guess from syntax:
    - v1 hints: `MsgBox, text`, `%var%`, `:=` mixed with `=` assigns, `IfWinExist`
    - v2 hints: `MsgBox("text")`, function-call style everywhere, `=>`
-4. Still unsure → mark **"?"** and let the user pick (switch is disabled until they do)
-5. The user's pick (badge dropdown) always wins; saved as `versionOverride` in `settings.json`
+4. Still unsure → ask AutoHotkey v2 to check it **without running it** (`AutoHotkey64.exe /Validate /ErrorStdOut file`, `src/main/validateV2.ts`)
+   - exit 0 → **v2**, error → **v1** (cached per file + modified time)
+   - Tested: /Validate runs no code and grabs no hotkeys
+5. No v2 installed (so no check) → mark **"?"** and let the user pick (switch is disabled until they do)
+6. The user's pick (badge dropdown) always wins; saved as `versionOverride` in `settings.json`
 
 ### Running
 - v2 scripts → AutoHotkey **v2** exe
@@ -146,6 +150,7 @@ Each step is small and testable. Finish + commit one before the next.
   - `runner.ts` — start/stop AutoHotkey processes
   - `ahkExes.ts` — find the v1/v2 AutoHotkey exes
   - `detectVersion.ts` — v1/v2 detection
+  - `validateV2.ts` — load-only v2 check for scripts the rules can't place
   - `settings.ts` — load/save `settings.json`
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
 - `src/renderer/` — React UI
