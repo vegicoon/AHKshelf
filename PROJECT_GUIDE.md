@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `chore: release 0.2.3`
+- Commit/PR: `build: update semver, which ships inside the app`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - Version 0.2.3: all fixes since 0.2.2 (reload tracking, outside edits, kept unsaved code, and the smaller ones)
+  - `overrides` in package.json moves `semver` 7.7.4 to 7.8.6 (used by the updater)
 - User-visible impact:
-  - New installer `dist\AHK-Shelf-Setup-0.2.3.exe`
+  - None visible. `npm audit --omit=dev` finds 0 problems
 - Known risk/regression:
   - None
 
@@ -308,7 +308,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - The converter can leave an unreachable `return` at the end (after the v1 auto-execute `return`); v2 warns on every start. `removeUnreachableReturns` drops it.
 - A running dev copy blocks test copies (one-copy rule): set `AHK_SHELF_PROFILE` to a temp folder for tests.
 - Test with copies: set `AHK_SHELF_SCRIPTS` to a temp folder so real scripts aren't touched.
-- `monaco-editor` pins an old `dompurify`; `overrides` in package.json forces the patched one.
+- `overrides` in package.json forces patched versions: `dompurify` (monaco-editor pins an old one) and `semver` (electron-updater and electron-builder pin an old one).
+- `npm audit --omit=dev` = what ships in the app; keep that at 0. The other warnings are in electron-builder's own tools (`tar`, `plist`, `minimatch`): build time only, and fixed versions need Node 22 or are untested with it. Don't run `npm audit fix --force`: it installs an old electron-builder and electron-updater.
 - `scripts/*.ahk` are the user's own files: git-ignored, never delete them.
 - `dist`/`dist_electron`/`out` build folders go in `.gitignore` (a 154MB exe once broke a push).
 - If `npm run dev` says "Electron uninstall", the Electron download was skipped. Run `npm install` again (the `postinstall` script downloads it).
