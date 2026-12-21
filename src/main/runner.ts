@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { statSync } from 'node:fs'
 import { dirname } from 'node:path'
-import type { RunnerState } from '../shared/types'
+import type { AhkVersion, RunnerState } from '../shared/types'
 import { findAhkExes } from './ahkExes'
 import { resourcePath } from './resources'
 import { runVersion, scriptPath } from './scripts'
@@ -64,8 +64,16 @@ async function start(id: string): Promise<RunnerState> {
   if (running.has(id)) return getRunnerState()
   errors.delete(id)
 
-  const path = scriptPath(id)
-  const version = await runVersion(id)
+  let path: string
+  let version: AhkVersion
+  try {
+    path = scriptPath(id)
+    version = await runVersion(id)
+  } catch (e) {
+    errors.set(id, `Could not open the script: ${(e as Error).message}`)
+    notify()
+    return getRunnerState()
+  }
   if (version === 'unknown') {
     errors.set(id, "Can't tell if this is v1 or v2. Pick one on the ? badge.")
     notify()

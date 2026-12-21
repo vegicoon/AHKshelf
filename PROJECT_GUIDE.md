@@ -31,12 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: v2 check finds the files a script includes`
+- Commit/PR: `fix: one unreadable script no longer hides the rest`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `checkV2.ts`: temp check files sit in the scripts folder (`.ahk-shelf-*.tmp`, removed after), so `#Include` and `A_ScriptDir` work like when the script runs
+  - `scripts.ts`: a file Windows won't open gets its own card with a note
+  - `runner.ts`: a script that can't be opened shows an error on its card
 - User-visible impact:
-  - The upgrade screen no longer shows a false "cannot be opened" error for scripts with an `#Include`
+  - The list still loads, and the other "Run at startup" scripts still start
 - Known risk/regression:
   - None
 

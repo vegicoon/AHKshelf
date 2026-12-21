@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import type { Stats } from 'node:fs'
 import { mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { AhkVersion, Script, ScriptList, Settings } from '../shared/types'
@@ -60,7 +61,15 @@ export async function listScripts(): Promise<ScriptList> {
   const scripts: Script[] = await Promise.all(
     files.map(async (f) => {
       const path = join(folder, f.name)
-      const [info, code] = await Promise.all([stat(path), readText(path)])
+      const runAtStartup = !!settings.scripts[f.name]?.runAtStartup
+      let info: Stats
+      let code: string
+      try {
+        ;[info, code] = await Promise.all([stat(path), readText(path)])
+      } catch {
+        // One file Windows won't open must not hide all the others
+        return unreadable(f.name, path, runAtStartup)
+      }
       return {
         id: f.name,
         name: f.name.replace(/\.ahk$/i, ''),
@@ -69,13 +78,29 @@ export async function listScripts(): Promise<ScriptList> {
         modifiedAt: info.mtime.toISOString(),
         description: firstComment(code),
         ...(await versionInfo(f.name, path, code, settings)),
-        runAtStartup: !!settings.scripts[f.name]?.runAtStartup
+        runAtStartup
       }
     })
   )
 
   scripts.sort((a, b) => a.name.localeCompare(b.name))
   return { folder, scripts }
+}
+
+/** Card for a file that's there but can't be opened (locked, or no permission). */
+function unreadable(id: string, path: string, runAtStartup: boolean): Script {
+  return {
+    id,
+    name: id.replace(/\.ahk$/i, ''),
+    path,
+    sizeBytes: 0,
+    modifiedAt: new Date(0).toISOString(),
+    description: "Windows can't open this file right now. Press Refresh to try again.",
+    version: 'unknown',
+    detectedVersion: 'unknown',
+    checkedByAhk: false,
+    runAtStartup
+  }
 }
 
 /**
