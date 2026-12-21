@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit -p .",
     "postinstall": "node node_modules/electron/install.js",
     "package": "electron-vite build && electron-builder --win --publish never",
-    "release": "electron-vite build && electron-builder --win --publish always"
+    "release": "node tools/release.mjs"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"

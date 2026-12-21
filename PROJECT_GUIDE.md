@@ -31,12 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `build: update semver, which ships inside the app`
+- Commit/PR: `build: upload a release as one draft`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `overrides` in package.json moves `semver` 7.7.4 to 7.8.6 (used by the updater)
+  - New `tools/release.mjs`, run by `npm run release`: build first, then upload, then check that one draft has all 3 files
 - User-visible impact:
-  - None visible. `npm audit --omit=dev` finds 0 problems
+  - No more two half-filled drafts on GitHub
+  - Clear messages for a missing or wrong token, or a version that's already published
 - Known risk/regression:
   - None
 
@@ -164,11 +165,15 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 1. Bump `"version"` in `package.json` (e.g. `0.1.0` → `0.1.1`), commit, push.
 2. One time: make a GitHub token (Settings → Developer settings → Fine-grained token, repo `ahkShelf`, **Contents: Read and write**). Never commit it.
-3. In PowerShell in the project folder: `$env:GH_TOKEN = "<token>"` then `npm run release`.
-   - Builds the installer and uploads `AHK-Shelf-Setup-<version>.exe`, `.blockmap` and `latest.yml` to a **draft** release.
-4. On GitHub → Releases → open the draft → **Publish release**. Installed apps see it at their next check.
+3. In PowerShell in the project folder, set the token without typing it. Run this, copy the token on GitHub while it waits, then press Enter:
+   `$null = Read-Host "Copy the token, then press Enter"; $env:GH_TOKEN = Get-Clipboard`
+4. `npm run release`
+   - Builds the installer and uploads `AHK-Shelf-Setup-<version>.exe`, `.blockmap` and `latest.yml` to one **draft** release, then checks that all three are there.
+   - Close PowerShell afterwards, so it forgets the token. Never paste the token in a chat or screenshot.
+5. On GitHub → Releases → open the draft → **Publish release**. Installed apps see it at their next check.
 - First install for anyone: download `AHK-Shelf-Setup-<version>.exe` from the Releases page.
 - Don't delete `latest.yml` from a release: the updater reads it.
+- Don't upload with `electron-builder --publish always`: the installer and `.blockmap` start at the same moment and each makes its own draft (happened with 0.1.1 and 0.2.3).
 
 ---
 
@@ -176,6 +181,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `electron-builder.yml` — installer settings (NSIS, per-user, publish to GitHub)
+- `tools/release.mjs` — `npm run release`: build, upload as one draft, check
 - `build/installer.nsh` — "where to install" page + uninstall/update keeps the scripts folder
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
   - `errorText.ts` — turns a caught error into plain text for the user
