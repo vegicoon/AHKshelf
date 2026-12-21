@@ -21,7 +21,9 @@ export function registerIpc(): void {
     runnerChanged() // a running script may now be "edited"
     return saved
   })
-  ipcMain.handle('scripts:create', (_e, name: string) => createScript(name))
+  ipcMain.handle('scripts:create', (_e, name: string, version: 'v1' | 'v2') =>
+    createScript(name, version === 'v1' ? 'v1' : 'v2')
+  )
 
   // Delete = stop it if running, move the file to the Recycle Bin (so it can be restored),
   // and forget its settings (v1/v2 pick, Run at startup).

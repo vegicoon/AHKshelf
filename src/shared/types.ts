@@ -87,7 +87,7 @@ export interface Api {
     read: (id: string) => Promise<string> // IPC: scripts:read → the file's code
     // IPC: scripts:save → false (nothing saved) if the file no longer matches `expected`. null = save anyway
     save: (id: string, code: string, expected: string | null) => Promise<boolean>
-    create: (name: string) => Promise<string> // IPC: scripts:create → new script's id
+    create: (name: string, version: 'v1' | 'v2') => Promise<string> // IPC: scripts:create → new script's id
     openFolder: () => Promise<void> // IPC: scripts:openFolder
     pickToImport: () => Promise<string[]> // IPC: scripts:pickToImport (file dialog, .ahk, many) → paths
     checkImport: (paths: string[]) => Promise<ImportCheck> // IPC: scripts:checkImport

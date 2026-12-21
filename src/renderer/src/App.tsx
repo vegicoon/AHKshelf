@@ -476,6 +476,7 @@ export default function App() {
 
       {showNew && (
         <NewScriptDialog
+          exes={runner?.exes}
           onCancel={() => setShowNew(false)}
           onCreated={(id) => {
             setShowNew(false)

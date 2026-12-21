@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: plain error messages without technical wrapping`
+- Commit/PR: `feat: pick v1 or v2 for a new script`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `errorText.ts`: takes Electron's "Error invoking remote method" off error messages, used everywhere
+  - New script dialog has a v2 / v1 choice; `createScript` writes the matching `#Requires` line
 - User-visible impact:
-  - Error notices read like normal sentences
+  - New scripts can be v1. Default is v2, unless only v1 is installed
 - Known risk/regression:
   - None
 
@@ -247,7 +247,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - Script cards: name, first `;` comment as description, last edited, size
 - Refresh button, Open scripts folder button, auto re-read on window focus
 - Click a card → Monaco code editor with AHK colors; Save button + Ctrl+S; warns on unsaved Back
-- **+ New script** → name dialog → new `.ahk` from a v2 template, opens in the editor
+- **+ New script** → name dialog → pick v2 or v1 → new `.ahk` with the matching `#Requires` line, opens in the editor
 - On/off switch per card starts/stops AutoHotkey with the matching exe (v1 or v2)
 - Load errors (e.g. syntax) show on the card; "v1/v2 not installed" disables the switch
 - Quitting the app stops every script it started

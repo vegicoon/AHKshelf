@@ -21,8 +21,8 @@ export function getScriptsFolder(): string {
 }
 
 /** New scripts start with this. */
-const NEW_SCRIPT_TEMPLATE = `; Describe what this script does here
-#Requires AutoHotkey v2.0
+const newScriptCode = (version: 'v1' | 'v2'): string => `; Describe what this script does here
+#Requires AutoHotkey ${version === 'v1' ? 'v1.1' : 'v2.0'}
 
 `
 
@@ -162,14 +162,14 @@ export async function saveScript(id: string, code: string, expected: string | nu
 }
 
 /** Make a new script file. Returns its ID. Fails if the name is taken. */
-export async function createScript(name: string): Promise<string> {
+export async function createScript(name: string, version: 'v1' | 'v2'): Promise<string> {
   const clean = name.trim().replace(/\.ahk$/i, '')
   if (!clean) throw new Error('Please type a name.')
   const id = `${clean}.ahk`
   const path = scriptPath(id)
   await mkdir(getScriptsFolder(), { recursive: true })
   try {
-    await writeFile(path, NEW_SCRIPT_TEMPLATE, { encoding: 'utf8', flag: 'wx' }) // wx = fail if exists
+    await writeFile(path, newScriptCode(version), { encoding: 'utf8', flag: 'wx' }) // wx = fail if exists
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'EEXIST') {
       throw new Error(`A script called "${clean}" already exists.`)
