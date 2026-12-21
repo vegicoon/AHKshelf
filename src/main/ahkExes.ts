@@ -6,10 +6,10 @@ import type { AhkExes } from '../shared/types'
 // is picked up without restarting the app. (Settings can override paths later.)
 export function findAhkExes(): AhkExes {
   const is64 = process.arch === 'x64' || process.arch === 'arm64'
-  // AHK_CANVAS_AHK_ROOT env var overrides where to look (for testing, e.g. "v1 not installed")
+  // AHK_SHELF_AHK_ROOT env var overrides where to look (for testing, e.g. "v1 not installed")
   const roots = (
-    process.env['AHK_CANVAS_AHK_ROOT']
-      ? [process.env['AHK_CANVAS_AHK_ROOT']]
+    process.env['AHK_SHELF_AHK_ROOT']
+      ? [process.env['AHK_SHELF_AHK_ROOT']]
       : [
           process.env['ProgramFiles'] && join(process.env['ProgramFiles'], 'AutoHotkey'),
           process.env['ProgramFiles(x86)'] && join(process.env['ProgramFiles(x86)'], 'AutoHotkey'),

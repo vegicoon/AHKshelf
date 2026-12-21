@@ -32,7 +32,7 @@ export async function validateFile(
   const exe = findAhkExes().v2
   if (!exe) return null
 
-  const wrapper = join(tmpdir(), `ahk-canvas-check-${randomUUID()}.ahk`)
+  const wrapper = join(tmpdir(), `ahk-shelf-check-${randomUUID()}.ahk`)
   await writeFile(wrapper, `#Warn All, ${warn}\n#Include ${includeDir}\n#Include "${path}"\n`, 'utf8')
   try {
     return await new Promise<RawCheck>((resolve) => {
@@ -85,7 +85,7 @@ function parseProblems(text: string, kind: V2Problem['kind'], file: string): V2P
 export async function checkV2Code(code: string, folder: string): Promise<V2Check> {
   if (!findAhkExes().v2) return { ran: false, problems: [] }
 
-  const file = join(tmpdir(), `ahk-canvas-code-${randomUUID()}.ahk`)
+  const file = join(tmpdir(), `ahk-shelf-code-${randomUUID()}.ahk`)
   await writeFile(file, code, 'utf8')
   try {
     const raw = await validateFile(file, 'StdOut', folder)

@@ -10,10 +10,10 @@ import { isValidV2 } from './validateV2'
  * Scripts live in a "scripts" folder inside the app's own folder.
  * - Dev (npm run dev): <project>\scripts
  * - Packaged app: next to AHK Shelf.exe (the app's own files are read-only)
- * AHK_CANVAS_SCRIPTS env var overrides it (handy for testing with sample scripts).
+ * AHK_SHELF_SCRIPTS env var overrides it (handy for testing with sample scripts).
  */
 export function getScriptsFolder(): string {
-  if (process.env['AHK_CANVAS_SCRIPTS']) return process.env['AHK_CANVAS_SCRIPTS']
+  if (process.env['AHK_SHELF_SCRIPTS']) return process.env['AHK_SHELF_SCRIPTS']
   const appFolder = app.isPackaged ? dirname(app.getPath('exe')) : app.getAppPath()
   return join(appFolder, 'scripts')
 }

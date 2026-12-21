@@ -2,7 +2,7 @@ import { app, BrowserWindow } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateState } from '../shared/types'
 
-// Auto-update from GitHub Releases (vegicoon/ahkCanvas, see electron-builder.yml "publish").
+// Auto-update from GitHub Releases (vegicoon/ahkShelf, see electron-builder.yml "publish").
 // Checks once at start (installed app only). Nothing downloads until the user clicks
 // "Download and restart" in the notifications. Publishing a release is done by hand (see PROJECT_GUIDE.md).
 

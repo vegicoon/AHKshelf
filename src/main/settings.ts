@@ -3,10 +3,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { ScriptSettings, Settings } from '../shared/types'
 
-// settings.json lives in Electron's userData folder (%APPDATA%\ahk-canvas).
-// AHK_CANVAS_SETTINGS env var overrides the file path (for testing).
+// settings.json lives in Electron's userData folder (%APPDATA%\ahk-shelf).
+// AHK_SHELF_SETTINGS env var overrides the file path (for testing).
 function settingsPath(): string {
-  return process.env['AHK_CANVAS_SETTINGS'] || join(app.getPath('userData'), 'settings.json')
+  return process.env['AHK_SHELF_SETTINGS'] || join(app.getPath('userData'), 'settings.json')
 }
 
 const DEFAULTS: Settings = { scripts: {} }

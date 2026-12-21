@@ -1,6 +1,6 @@
 {
-  "name": "ahk-canvas",
-  "version": "0.1.1",
+  "name": "ahk-shelf",
+  "version": "0.2.0",
   "private": true,
   "description": "One clean Windows app to hold, run and manage your AutoHotkey scripts",
   "main": "./out/main/index.js",
@@ -37,5 +37,5 @@
     "dompurify": "^3.5.2"
   },
   "author": "vegicoon",
-  "homepage": "https://github.com/vegicoon/ahkCanvas"
+  "homepage": "https://github.com/vegicoon/ahkShelf"
 }

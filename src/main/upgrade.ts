@@ -28,7 +28,7 @@ export async function previewUpgrade(id: string): Promise<UpgradePreview> {
   if (!exe) throw new Error('AutoHotkey v2 is needed to run the converter, and it is not installed.')
 
   const before = await readScript(id)
-  const out = join(tmpdir(), `ahk-canvas-upgrade-${Date.now()}.ahk`)
+  const out = join(tmpdir(), `ahk-shelf-upgrade-${Date.now()}.ahk`)
   const cli = join(converterFolder(), 'convert-cli.ahk')
 
   const stderr = await new Promise<string>((resolve, reject) => {

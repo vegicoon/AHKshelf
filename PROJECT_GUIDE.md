@@ -16,7 +16,7 @@ Style rule: short bullets. No walls of text.
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
-| Script storage | Real `.ahk` files in `scripts/` inside the app folder (dev: project root; packaged: next to the exe). Env `AHK_CANVAS_SCRIPTS` overrides, for testing. Git-ignored |
+| Script storage | Real `.ahk` files in `scripts/` inside the app folder (dev: project root; packaged: next to the exe). Env `AHK_SHELF_SCRIPTS` overrides, for testing. Git-ignored |
 | AHK versions | v1 and v2 (both supported, both labeled) |
 | Package manager | npm |
 | Dev command | `npm run dev` |
@@ -24,7 +24,7 @@ Style rule: short bullets. No walls of text.
 | Build command | `npm run build` → `out/`; installer: `npm run package` → `dist\AHK-Shelf-Setup-<version>.exe`; release: `npm run release` |
 | Typecheck | `npm run typecheck` |
 | Node | 20.19+ or 22.12+ (Vite 8 needs it) |
-| Branch | `rebuild` on github.com/vegicoon/ahkCanvas |
+| Branch | `rebuild` on github.com/vegicoon/ahkShelf |
 
 ---
 
@@ -105,7 +105,7 @@ Electron main process
 - Exe paths auto-detected fresh on every start/refresh (`src/main/ahkExes.ts`):
   - v2: `Program Files\AutoHotkey\v2\AutoHotkey64.exe`
   - v1: newest `Program Files\AutoHotkey\v1.x\AutoHotkeyU64.exe`, or old-style `AutoHotkey\AutoHotkeyU64.exe`
-  - Env `AHK_CANVAS_AHK_ROOT` overrides the search folder (testing)
+  - Env `AHK_SHELF_AHK_ROOT` overrides the search folder (testing)
   - Settings override: later
 
 ### Upgrade (v1 → v2)
@@ -146,7 +146,7 @@ Each step is small and testable. Finish + commit one before the next.
   - [x] **9.6 Refresh feedback** — Refresh button says "Refreshed: N scripts found." (the quiet focus refresh stays quiet)
   - [x] **9.7 Add existing scripts** — sidebar **Add existing scripts…** (file dialog, many .ahk) or drop .ahk files on the window → copied into `scripts` (originals untouched). Name taken → asks **Rename** (`Name (2).ahk`) or **Skip**; never overwrites (`COPYFILE_EXCL`). 🔔 says how many. `src/main/importScripts.ts`
 - [x] **10. Package it** — Windows installer + auto-update
-  - electron-builder NSIS, `electron-builder.yml`: one-click, **per-user** (`%LOCALAPPDATA%\Programs\ahk-canvas`) → no admin, scripts folder writable; unsigned
+  - electron-builder NSIS, `electron-builder.yml`: one-click, **per-user** (`%LOCALAPPDATA%\Programs\ahk-shelf`) → no admin, scripts folder writable; unsigned
   - `build/installer.nsh` (`customRemoveFiles`): uninstall **and update** keep `<install>\scripts` (default would delete the whole folder)
   - `extraResources`: `converter/`, `no-tray-icon.ahk`; `files` includes `resources/icon.png`
   - Start-with-Windows entry points at the installed exe (`"…\AHK Shelf.exe" --hidden`)
@@ -158,10 +158,10 @@ Each step is small and testable. Finish + commit one before the next.
 
 ## Publishing a Release (auto-update)
 
-Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship a new version:
+Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship a new version:
 
 1. Bump `"version"` in `package.json` (e.g. `0.1.0` → `0.1.1`), commit, push.
-2. One time: make a GitHub token (Settings → Developer settings → Fine-grained token, repo `ahkCanvas`, **Contents: Read and write**). Never commit it.
+2. One time: make a GitHub token (Settings → Developer settings → Fine-grained token, repo `ahkShelf`, **Contents: Read and write**). Never commit it.
 3. In PowerShell in the project folder: `$env:GH_TOKEN = "<token>"` then `npm run release`.
    - Builds the installer and uploads `AHK-Shelf-Setup-<version>.exe`, `.blockmap` and `latest.yml` to a **draft** release.
 4. On GitHub → Releases → open the draft → **Publish release**. Installed apps see it next time they start.
@@ -273,11 +273,10 @@ Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship
 
 ## Common Pitfalls
 
-- **Renamed from "AHK Canvas" to "AHK Shelf"** (2026-12-21, after 0.1.1). Only the visible name changed. Kept on purpose: `appId`, package name `ahk-canvas` (sets the settings + install folders), repo `ahkCanvas`, `AHK_CANVAS_*` test variables. Changing the first three can break auto-update or lose settings.
-- The exe name changed too (`AHK Shelf.exe`), so `moveOldStartupEntry()` in `startup.ts` fixes an old Start-with-Windows entry.
+- **Renamed from "AHK Canvas" to "AHK Shelf"** (2026-12-21, after 0.1.1), everything: app ID, package name, settings + install folders, repo, project folder. Windows sees it as a new app: 0.1.1 can't update to it, so uninstall the old one and copy scripts + `settings.json` over. Don't change the app ID, package name or repo again without a plan.
 - **Installer deletes its folder** on uninstall and on every auto-update unless `build/installer.nsh` keeps `scripts`. Never remove that macro.
-- Installed app scripts live in `%LOCALAPPDATA%\Programs\ahk-canvas\scripts` (not the repo's `scripts/`). Use **Open scripts folder** to copy scripts in.
-- Dev copy and installed copy share `%APPDATA%\ahk-canvas` (same package name): same `settings.json`, and only one can run at a time (single-instance lock). Test installs with `AHK_CANVAS_SETTINGS` + `AHK_CANVAS_PROFILE`.
+- Installed app scripts live in `%LOCALAPPDATA%\Programs\ahk-shelf\scripts` (not the repo's `scripts/`). Use **Open scripts folder** to copy scripts in.
+- Dev copy and installed copy share `%APPDATA%\ahk-shelf` (same package name): same `settings.json`, and only one can run at a time (single-instance lock). Test installs with `AHK_SHELF_SETTINGS` + `AHK_SHELF_PROFILE`.
 - Renderer packages (react, monaco) are **devDependencies**: vite bundles them. Only main-process packages (electron-updater) go in `dependencies`, or the installer grows.
 - Building an installer into a very long output path made makensis fail; build into `dist/` (git-ignored).
 
@@ -291,8 +290,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship
 - Testing the Windows startup toggle edits `HKCU\...\CurrentVersion\Run`: note the value first and put it back after a test. Test copies share the entry name with the real app (`electron.app.<productName>`), so a test can overwrite the real one.
 - `/Validate` on a script with a `#Warn` problem pops a warning box and waits forever. Always validate through `checkV2.ts` (wrapper sets `#Warn All, StdOut` or `Off`).
 - The converter can leave an unreachable `return` at the end (after the v1 auto-execute `return`); v2 warns on every start. `removeUnreachableReturns` drops it.
-- A running dev copy blocks test copies (one-copy rule): set `AHK_CANVAS_PROFILE` to a temp folder for tests.
-- Test with copies: set `AHK_CANVAS_SCRIPTS` to a temp folder so real scripts aren't touched.
+- A running dev copy blocks test copies (one-copy rule): set `AHK_SHELF_PROFILE` to a temp folder for tests.
+- Test with copies: set `AHK_SHELF_SCRIPTS` to a temp folder so real scripts aren't touched.
 - `monaco-editor` pins an old `dompurify`; `overrides` in package.json forces the patched one.
 - `scripts/*.ahk` are the user's own files: git-ignored, never delete them.
 - `dist`/`dist_electron`/`out` build folders go in `.gitignore` (a 154MB exe once broke a push).

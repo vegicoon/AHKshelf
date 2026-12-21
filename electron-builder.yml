@@ -1,5 +1,5 @@
 # Windows installer (step 10). Build with: npm run package  →  dist\AHK-Shelf-Setup-<version>.exe
-appId: io.github.vegicoon.ahkcanvas
+appId: io.github.vegicoon.ahkshelf
 productName: AHK Shelf
 directories:
   output: dist # git-ignored (installers are big)
@@ -25,4 +25,4 @@ nsis:
 publish: # auto-update reads releases from here
   provider: github
   owner: vegicoon
-  repo: ahkCanvas
+  repo: ahkShelf
