@@ -11,7 +11,7 @@ const FIND =
   `function Find-Reloaded { Get-CimInstance Win32_Process -Filter "Name LIKE 'AutoHotkey%'" | Where-Object { ` +
   `$c = $_.CommandLine; $c -and $c.Contains(' /restart ') -and ` +
   `$c.IndexOf($env:SHELF_MARK, [StringComparison]::OrdinalIgnoreCase) -ge 0 -and ` +
-  `$c.EndsWith('"' + $env:SHELF_FILE + '"', [StringComparison]::OrdinalIgnoreCase) } }; `
+  `($env:SHELF_FILES.Split('|') | Where-Object { $c.EndsWith('"' + $_ + '"', [StringComparison]::OrdinalIgnoreCase) }) } }; `
 
 const FIND_NEWEST =
   FIND + `Find-Reloaded | Sort-Object CreationDate -Descending | Select-Object -First 1 -ExpandProperty ProcessId`
@@ -29,10 +29,11 @@ const POWERSHELL = join(
 const args = (command: string): string[] => ['-NoProfile', '-NonInteractive', '-Command', command]
 
 // Paths go in as environment variables, so odd characters in a file name can't break the command
-const options = (scriptFile: string) => ({
+// (several files are split by |, which can't be in a file name)
+const options = (...scriptFiles: string[]) => ({
   windowsHide: true,
   timeout: 10_000,
-  env: { ...process.env, SHELF_FILE: scriptFile, SHELF_MARK: resourcePath('no-tray-icon.ahk') }
+  env: { ...process.env, SHELF_FILES: scriptFiles.join('|'), SHELF_MARK: resourcePath('no-tray-icon.ahk') }
 })
 
 /** The process ID of the reloaded copy of this script, or null. Takes about a second. */
@@ -51,10 +52,11 @@ export function endReloaded(scriptFile: string): Promise<void> {
   })
 }
 
-/** The same, but waits. Only for when the app is closing. */
-export function endReloadedNow(scriptFile: string): void {
+/** The same for several scripts at once, but waits. Only for when the app is closing. */
+export function endReloadedNow(scriptFiles: string[]): void {
+  if (!scriptFiles.length) return
   try {
-    execFileSync(POWERSHELL, args(END_ALL), { ...options(scriptFile), stdio: 'ignore' })
+    execFileSync(POWERSHELL, args(END_ALL), { ...options(...scriptFiles), stdio: 'ignore' })
   } catch {
     // nothing more we can do while closing
   }

@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: uninstall removes the start with Windows entry`
+- Commit/PR: `fix: quit quickly with many reloading scripts`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `build/installer.nsh`: a real uninstall removes our startup entry; updates and reinstalls keep it
+  - Quit looks for reloaded copies of all scripts in one go instead of one by one
 - User-visible impact:
-  - Nothing is left in the Windows startup list after uninstalling
+  - Quit takes about 2 seconds at most with 8 such scripts, instead of over 8
 - Known risk/regression:
   - None
 

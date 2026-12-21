@@ -246,5 +246,5 @@ export function stopAll(): void {
     if (run.reloaded) check.add(id)
   }
   running.clear()
-  for (const id of check) endReloadedNow(scriptPath(id))
+  endReloadedNow([...check].map(scriptPath))
 }
