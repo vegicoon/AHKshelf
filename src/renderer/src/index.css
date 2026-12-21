@@ -1,51 +1,144 @@
 @import 'tailwindcss';
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
-  font-family: 'Segoe UI', system-ui, sans-serif;
+/*
+ * AHK Canvas look (step 9.4): dark purple "glass".
+ * Change colors here, not in components: components use these classes.
+ */
+
+:root {
+  color-scheme: dark;
+  --bg: #0d0918;
 }
 
-/* Notifications (step 9.5): toasts, bell, panel */
+body {
+  @apply text-slate-100 antialiased;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background-color: var(--bg);
+  /* soft purple glow, like light behind frosted glass */
+  background-image:
+    radial-gradient(1200px 700px at 75% -10%, rgb(124 58 237 / 0.35), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgb(192 38 211 / 0.22), transparent 60%),
+    radial-gradient(700px 500px at 110% 90%, rgb(79 70 229 / 0.25), transparent 60%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+::selection {
+  background: rgb(167 139 250 / 0.35);
+}
+
+/* thin, quiet scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.12);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 @layer components {
-  .text-muted {
-    @apply text-slate-500;
+  /* Frosted panels: sidebar, main area, cards, dialogs */
+  .glass {
+    @apply border border-white/10 bg-white/[0.04] backdrop-blur-xl;
   }
-  .link-muted {
-    @apply text-slate-500 hover:text-slate-900;
-  }
-  .icon-btn {
-    @apply flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-100;
-  }
-  .bell-badge {
-    @apply absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] leading-5 font-semibold text-white;
+  .glass-strong {
+    @apply border border-white/10 bg-[#1a1328]/90 shadow-2xl shadow-black/40 backdrop-blur-xl;
   }
   .glass-panel {
-    @apply rounded-lg border border-slate-200 bg-white shadow-xl;
+    @apply rounded-2xl border border-white/10 bg-[#1a1328]/[0.97] shadow-2xl shadow-black/40 backdrop-blur-xl;
+  }
+  .card {
+    @apply rounded-2xl border border-white/10 bg-white/[0.04] backdrop-blur-xl transition hover:border-violet-400/40 hover:bg-white/[0.06];
+  }
+  .card-running {
+    @apply border-emerald-400/40 shadow-[0_0_24px_-8px] shadow-emerald-400/40 hover:border-emerald-400/60;
+  }
+
+  .text-muted {
+    @apply text-slate-400;
+  }
+  .link-muted {
+    @apply text-slate-400 hover:text-white;
+  }
+
+  /* Buttons: pills */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-default {
+    @apply border-white/10 bg-white/5 text-slate-100 hover:border-white/20 hover:bg-white/10;
+  }
+  .btn-primary {
+    @apply border-transparent bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-lg shadow-violet-900/40 hover:from-violet-400 hover:to-fuchsia-400;
+  }
+  .btn-danger {
+    @apply border-transparent bg-red-500 text-white hover:bg-red-400;
+  }
+  .btn-small {
+    @apply px-2.5 py-0.5 text-xs;
+  }
+  .icon-btn {
+    @apply flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition hover:border-white/20 hover:bg-white/10;
+  }
+
+  /* Sidebar links */
+  .nav-item {
+    @apply flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-slate-300 transition hover:bg-white/5 hover:text-white;
+  }
+  .nav-item-active {
+    @apply bg-white/10 text-white;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-slate-100 placeholder:text-slate-500 focus:border-violet-400/60 focus:outline-none;
+  }
+
+  /* Soft colored boxes inside cards / screens */
+  .box-warn {
+    @apply rounded-xl border border-amber-400/20 bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-200;
+  }
+  .box-error {
+    @apply rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2 text-sm text-red-200;
+  }
+
+  code {
+    @apply rounded bg-white/10 px-1 py-px text-[0.9em];
+  }
+
+  /* Notifications (step 9.5) */
+  .bell-badge {
+    @apply absolute -top-1 -right-1 min-w-5 rounded-full bg-fuchsia-500 px-1 text-center text-[11px] leading-5 font-semibold text-white;
   }
   .toast {
-    @apply pointer-events-auto flex items-start gap-2 rounded-lg border bg-white px-3 py-2 text-sm shadow-lg;
+    @apply pointer-events-auto flex items-start gap-2 rounded-xl border border-white/10 bg-[#1a1328]/95 px-3 py-2 text-sm shadow-2xl shadow-black/40 backdrop-blur-xl;
     animation: toast-in 0.18s ease-out;
   }
   .toast-success {
-    @apply border-green-300;
+    @apply border-emerald-400/30;
   }
   .toast-info {
-    @apply border-slate-300;
+    @apply border-violet-400/30;
   }
   .toast-error {
-    @apply border-red-300;
+    @apply border-red-400/40;
   }
   .note-dot {
     @apply mt-1.5 h-2 w-2 shrink-0 rounded-full;
   }
   .note-dot-success {
-    @apply bg-green-500;
+    @apply bg-emerald-400;
   }
   .note-dot-info {
-    @apply bg-blue-500;
+    @apply bg-violet-400;
   }
   .note-dot-error {
-    @apply bg-red-500;
+    @apply bg-red-400;
   }
 }
 

@@ -32,10 +32,10 @@ export function NewScriptDialog({ onCreated, onCancel }: Props) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="MyHotkeys"
-            className="mt-1 w-full rounded-md border border-slate-300 px-3 py-1.5"
+            className="input mt-1"
           />
         </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-red-300">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={onCancel}>
             Cancel

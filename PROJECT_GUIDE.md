@@ -31,13 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: notifications bell and refresh feedback` (not pushed)
-- Build step (1-10): 9.5 + 9.6
+- Commit/PR: `feat: dark purple glass design with a sidebar` (not pushed; 9.2, 9.3, 9.5+9.6 commits also unpushed)
+- Build step (1-10): 9.4 (step 9 list done)
 - What changed (1-3 lines):
-  - `notifications.tsx`: provider + toasts + bell; App/editor call `notify()`; green notice bar removed
-  - New script errors (runner state) become error notifications
+  - `index.css` = the design system (dark bg glow, glass, pills, boxes); components use those classes
+  - App: sidebar + main glass panel + filters; editor/diff in glass frames; Monaco `ahk-dark` theme
 - User-visible impact:
-  - Bell (top right) collects every notice; Refresh now confirms it ran
+  - Whole app is dark purple glass; sidebar filters show only running or startup scripts
 - Known risk/regression:
   - None
   - Step 10 (packaging) must ship `resources/converter` and `resources/no-tray-icon.ahk` as extraResources
@@ -49,7 +49,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (next: 9.4 design)
+  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (all done; ask Evie for more QoL or move to step 10)
   - Step 10: package with electron-builder (include converter + icon; maybe admin terminal)
 
 ---
@@ -144,7 +144,7 @@ Each step is small and testable. Finish + commit one before the next.
   - [x] **9.1 Closing the app stops scripts** — already works: tray Quit stops all scripts; ✕ hides to tray and keeps them running. Evie: "its fine as is" (no change)
   - [x] **9.2 Remove the menu bar** — `Menu.setApplicationMenu(null)` in `index.ts`
   - [x] **9.3 Hide AutoHotkey's own tray icons** — runner starts AHK with `/include resources/no-tray-icon.ahk` (`#NoTrayIcon`), works in v1 + v2, scripts untouched
-  - [ ] **9.4 Design flavor** — restyle toward her reference screenshot (dark, purple glass look, sidebar, soft rounded cards)
+  - [x] **9.4 Design flavor** — dark purple glass look from her reference: sidebar (New script, filters All / Running / Run at startup, Tools, AHK status), glass cards, pill buttons, dark Monaco theme `ahk-dark`. All colors live in `index.css` (`.glass`, `.card`, `.btn-*`, `.box-*`, ...)
   - [x] **9.5 Notifications button** — bell in the header with an unread count; every notice pops up briefly (toast) and lands in the bell list (created, saved, deleted, upgraded, script errors). `src/renderer/src/notifications.tsx` (`useNotify().notify(kind, text)`)
   - [x] **9.6 Refresh feedback** — Refresh button says "Refreshed: N scripts found." (the quiet focus refresh stays quiet)
 - [ ] **10. Package it** — Windows installer

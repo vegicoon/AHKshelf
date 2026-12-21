@@ -67,16 +67,17 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
   }
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
+    <div className="flex h-screen flex-col p-4">
+      <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl">
+      <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3">
         <Button onClick={() => onClose(false)}>Cancel</Button>
-        <h1 className="mr-auto font-semibold">Upgrade {scriptId} to v2</h1>
+        <h1 className="mr-auto font-semibold text-white">Upgrade {scriptId} to v2</h1>
         <Button variant="primary" onClick={save} disabled={!preview || saving}>
           {saving ? 'Saving…' : 'Save as v2'}
         </Button>
       </header>
 
-      <p className="bg-amber-50 px-4 py-1.5 text-xs text-amber-800">
+      <p className="border-b border-white/10 bg-amber-400/10 px-4 py-2 text-xs text-amber-200">
         Left: your v1 code. Right: converted v2 (you can edit it). Lines with <code>; V1toV2:</code> are notes from the
         converter. It's a helper, not perfect, so check the right side before saving. Your v1 file is backed up to{' '}
         <code>scripts\backups</code> first.
@@ -86,14 +87,14 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
         <CheckPanel check={check} checking={checking} removedReturns={preview.removedReturns} onLine={goToLine} />
       )}
 
-      {error && <p className="bg-red-50 px-4 py-2 text-sm whitespace-pre-wrap text-red-700">{error}</p>}
-      {!preview && !error && <p className="p-6 text-slate-500">Converting…</p>}
+      {error && <p className="box-error m-3 whitespace-pre-wrap">{error}</p>}
+      {!preview && !error && <p className="text-muted p-6">Converting…</p>}
 
       <div className="min-h-0 flex-1">
         {preview && (
           <DiffEditor
             language="ahk"
-            theme="ahk-light"
+            theme="ahk-dark"
             original={preview.before}
             modified={preview.after}
             onMount={(editor) => {
@@ -110,6 +111,7 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
             }}
           />
         )}
+      </div>
       </div>
     </div>
   )
@@ -130,27 +132,27 @@ function CheckPanel(props: {
   let tone: string
   if (checking) {
     headline = 'Checking with AutoHotkey v2…'
-    tone = 'bg-slate-50 text-slate-600'
+    tone = 'text-slate-300'
   } else if (!check?.ran && !problems.length) {
     headline = "AutoHotkey v2 isn't installed, so the code couldn't be checked."
-    tone = 'bg-slate-50 text-slate-600'
+    tone = 'text-slate-300'
   } else if (!problems.length) {
     headline = '✓ AutoHotkey v2 check: no errors or warnings.'
-    tone = 'bg-green-50 text-green-800'
+    tone = 'bg-emerald-400/10 text-emerald-200'
   } else {
     const n = problems.length
     headline = hasError
       ? `✕ AutoHotkey v2 check: this won't run yet. Fix ${n === 1 ? 'this' : `these ${n}`} first:`
       : `⚠ AutoHotkey v2 check: ${n} warning${n === 1 ? '' : 's'} (it will run, but shows a warning box on start):`
-    tone = hasError ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'
+    tone = hasError ? 'bg-red-500/10 text-red-200' : 'bg-amber-400/10 text-amber-200'
   }
 
   return (
-    <div className={`border-b border-slate-200 px-4 py-1.5 text-xs ${tone}`}>
+    <div className={`border-b border-white/10 px-4 py-2 text-xs ${tone}`}>
       <p>
         {headline}
         {removedReturns > 0 && (
-          <span className="ml-2 text-slate-600">
+          <span className="ml-2 text-slate-400">
             (Took out {removedReturns} leftover <code>return</code> line{removedReturns === 1 ? '' : 's'} that could
             never run.)
           </span>

@@ -15,11 +15,11 @@ export function Dialog({ title, onClose, children }: Props) {
   }, [onClose])
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black/30" onClick={onClose}>
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
       <div
         role="dialog"
         aria-label={title}
-        className="w-96 rounded-lg bg-white p-5 shadow-xl"
+        className="glass-panel w-[26rem] p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="mb-3 text-lg font-semibold">{title}</h2>

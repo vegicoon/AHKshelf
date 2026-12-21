@@ -17,7 +17,7 @@ export function Toggle({ on, onChange, label, disabled }: Props) {
       disabled={disabled}
       onClick={() => onChange(!on)}
       className={`relative h-6 w-11 shrink-0 rounded-full transition disabled:cursor-not-allowed disabled:opacity-40 ${
-        on ? 'bg-green-500' : 'bg-slate-300'
+        on ? 'bg-emerald-400 shadow-[0_0_12px] shadow-emerald-400/50' : 'bg-white/15'
       }`}
     >
       <span

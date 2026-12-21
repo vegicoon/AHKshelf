@@ -6,9 +6,9 @@ interface Props {
 }
 
 const colors = {
-  v1: 'bg-amber-100 text-amber-800 border-amber-300',
-  v2: 'bg-blue-100 text-blue-800 border-blue-300',
-  unknown: 'bg-red-100 text-red-700 border-red-300'
+  v1: 'bg-amber-400/15 text-amber-200 border-amber-400/30',
+  v2: 'bg-violet-400/15 text-violet-200 border-violet-400/30',
+  unknown: 'bg-red-400/15 text-red-200 border-red-400/30'
 }
 
 // Shows v1 / v2 / ? on a card. It's a dropdown: pick v1 or v2 yourself, or go back to auto.
@@ -32,9 +32,9 @@ export function VersionBadge({ script, onChange }: Props) {
       aria-label={`AutoHotkey version for ${script.name}`}
       className={`shrink-0 cursor-pointer appearance-none rounded-full border px-2 py-0.5 text-center text-xs font-semibold ${colors[script.version]}`}
     >
-      <option value="auto">{script.versionOverride ? `auto (${auto})` : auto}</option>
-      <option value="v1">v1{script.versionOverride === 'v1' ? ' ✎' : ''}</option>
-      <option value="v2">v2{script.versionOverride === 'v2' ? ' ✎' : ''}</option>
+      <option value="auto" className="bg-[#1a1328]">{script.versionOverride ? `auto (${auto})` : auto}</option>
+      <option value="v1" className="bg-[#1a1328]">v1{script.versionOverride === 'v1' ? ' ✎' : ''}</option>
+      <option value="v2" className="bg-[#1a1328]">v2{script.versionOverride === 'v2' ? ' ✎' : ''}</option>
     </select>
   )
 }

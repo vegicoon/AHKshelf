@@ -23,7 +23,7 @@ export function SettingsDialog({ exes, onClose }: Props) {
         <label className="flex items-center gap-3">
           <span className="flex-1">
             <span className="font-medium">Launch AHK Canvas at Windows startup</span>
-            <span className="block text-xs text-slate-500">
+            <span className="text-muted block text-xs">
               It starts in the tray and runs your "Run at startup" scripts.
             </span>
           </span>
@@ -37,8 +37,8 @@ export function SettingsDialog({ exes, onClose }: Props) {
 
         <div>
           <p className="font-medium">AutoHotkey found</p>
-          <p className="text-xs break-all text-slate-500">v1: {exes?.v1 ?? 'not installed'}</p>
-          <p className="text-xs break-all text-slate-500">v2: {exes?.v2 ?? 'not installed'}</p>
+          <p className="text-muted text-xs break-all">v1: {exes?.v1 ?? 'not installed'}</p>
+          <p className="text-muted text-xs break-all">v2: {exes?.v2 ?? 'not installed'}</p>
         </div>
 
         <div className="flex justify-end">

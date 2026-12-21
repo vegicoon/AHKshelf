@@ -9,6 +9,8 @@ import { Button } from './components/ui/Button'
 import { Dialog } from './components/ui/Dialog'
 import { NotificationBell, useNotify } from './notifications'
 
+type Filter = 'all' | 'running' | 'startup' // sidebar choice
+
 export default function App() {
   const [list, setList] = useState<ScriptList | null>(null)
   const [error, setError] = useState('')
@@ -19,6 +21,7 @@ export default function App() {
   const [deletingId, setDeletingId] = useState<string | null>(null) // asking "are you sure?"
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [runner, setRunner] = useState<RunnerState | null>(null) // what's running
+  const [filter, setFilter] = useState<Filter>('all')
   const { notify } = useNotify()
 
   // Get runner state now, then listen for changes (a script may stop or crash by itself)
@@ -131,60 +134,120 @@ export default function App() {
     )
   }
 
+  const counts = {
+    all: list?.scripts.length ?? 0,
+    running: list?.scripts.filter((x) => runner?.running.includes(x.id)).length ?? 0,
+    startup: list?.scripts.filter((x) => x.runAtStartup).length ?? 0
+  }
+  const shown = (list?.scripts ?? []).filter((x) =>
+    filter === 'running' ? runner?.running.includes(x.id) : filter === 'startup' ? x.runAtStartup : true
+  )
+  const titles: Record<Filter, string> = { all: 'All scripts', running: 'Running', startup: 'Run at startup' }
+
   return (
-    <main className="mx-auto max-w-6xl p-6">
-      <header className="mb-6 flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-bold">AHK Canvas</h1>
-        <Button variant="primary" onClick={() => setShowNew(true)}>
+    <div className="flex h-screen gap-4 p-4">
+      {/* Sidebar */}
+      <aside className="glass flex w-60 shrink-0 flex-col gap-6 rounded-3xl p-4">
+        <div className="flex items-center gap-2.5 px-1 pt-1">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-500 text-lg font-bold text-white shadow-lg shadow-violet-900/50">
+            A
+          </span>
+          <span className="text-lg font-semibold text-white">AHK Canvas</span>
+        </div>
+
+        <Button variant="primary" onClick={() => setShowNew(true)} className="w-full">
           + New script
         </Button>
-        <Button onClick={refreshButton}>Refresh</Button>
-        <Button onClick={() => window.api.scripts.openFolder()}>Open scripts folder</Button>
-        <Button onClick={() => setShowSettings(true)}>Settings</Button>
-        <NotificationBell />
-      </header>
 
-      {error && <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <nav className="flex flex-col gap-1">
+          <p className="text-muted px-3 pb-1 text-xs font-medium tracking-wide uppercase">Scripts</p>
+          {(['all', 'running', 'startup'] as Filter[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`nav-item ${filter === f ? 'nav-item-active' : ''}`}
+            >
+              <span className={`h-2 w-2 rounded-full ${f === 'running' ? 'bg-emerald-400' : f === 'startup' ? 'bg-fuchsia-400' : 'bg-violet-400'}`} />
+              <span className="flex-1">{titles[f]}</span>
+              <span className="text-muted text-xs">{counts[f]}</span>
+            </button>
+          ))}
+        </nav>
 
-      {list && list.scripts.length === 0 && (
-        <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-slate-500">
-          <p className="font-medium">No scripts yet.</p>
-          <p className="mt-1 text-sm">
-            Click <b>+ New script</b>, or put <code>.ahk</code> files in <code>{list.folder}</code>
-          </p>
+        <nav className="flex flex-col gap-1">
+          <p className="text-muted px-3 pb-1 text-xs font-medium tracking-wide uppercase">Tools</p>
+          <button type="button" className="nav-item" onClick={() => window.api.scripts.openFolder()}>
+            Open scripts folder
+          </button>
+          <button type="button" className="nav-item" onClick={() => setShowSettings(true)}>
+            Settings
+          </button>
+        </nav>
+
+        <div className="glass mt-auto rounded-2xl p-3 text-xs">
+          <p className="mb-1.5 font-medium text-slate-200">AutoHotkey</p>
+          <p className="text-muted">v1: {runner ? (runner.exes.v1 ? '✓ installed' : '✕ not found') : '…'}</p>
+          <p className="text-muted">v2: {runner ? (runner.exes.v2 ? '✓ installed' : '✕ not found') : '…'}</p>
         </div>
-      )}
+      </aside>
 
-      {list && list.scripts.length > 0 && (
-        <>
-          <p className="mb-3 text-sm text-slate-500">
-            {list.scripts.length} script{list.scripts.length === 1 ? '' : 's'} in {list.folder}
-          </p>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-            {list.scripts.map((s) => (
-              <ScriptCard
-                key={s.id}
-                script={s}
-                running={!!runner?.running.includes(s.id)}
-                edited={!!runner?.edited.includes(s.id)}
-                error={runner?.errors[s.id]}
-                blocked={blockedReason(s)}
-                onOpen={() => setEditingId(s.id)}
-                onToggle={(on) => toggleScript(s.id, on)}
-                onRestart={async () => setRunner(await window.api.runner.restart(s.id))}
-                onVersionChange={(v) => setVersion(s.id, v)}
-                onRunAtStartupChange={(on) => setRunAtStartup(s.id, on)}
-                onUpgrade={() => setUpgradingId(s.id)}
-                onDelete={() => setDeletingId(s.id)}
-              />
-            ))}
+      {/* Main area */}
+      <main className="glass flex min-w-0 flex-1 flex-col rounded-3xl">
+        <header className="flex items-center gap-3 border-b border-white/10 px-6 py-4">
+          <div className="mr-auto min-w-0">
+            <h1 className="text-xl font-semibold text-white">{titles[filter]}</h1>
+            {list && <p className="text-muted truncate text-xs">{list.folder}</p>}
           </div>
-        </>
-      )}
+          <Button onClick={refreshButton}>Refresh</Button>
+          <NotificationBell />
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-auto p-6">
+          {error && <p className="box-error mb-4">{error}</p>}
+
+          {list && shown.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-white/15 p-10 text-center text-slate-400">
+              {filter === 'all' ? (
+                <>
+                  <p className="font-medium text-slate-200">No scripts yet.</p>
+                  <p className="mt-1 text-sm">
+                    Click <b>+ New script</b>, or put <code>.ahk</code> files in <code>{list.folder}</code>
+                  </p>
+                </>
+              ) : (
+                <p>{filter === 'running' ? 'Nothing is running right now.' : 'No scripts are set to run at startup.'}</p>
+              )}
+            </div>
+          )}
+
+          {shown.length > 0 && (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
+              {shown.map((s) => (
+                <ScriptCard
+                  key={s.id}
+                  script={s}
+                  running={!!runner?.running.includes(s.id)}
+                  edited={!!runner?.edited.includes(s.id)}
+                  error={runner?.errors[s.id]}
+                  blocked={blockedReason(s)}
+                  onOpen={() => setEditingId(s.id)}
+                  onToggle={(on) => toggleScript(s.id, on)}
+                  onRestart={async () => setRunner(await window.api.runner.restart(s.id))}
+                  onVersionChange={(v) => setVersion(s.id, v)}
+                  onRunAtStartupChange={(on) => setRunAtStartup(s.id, on)}
+                  onUpgrade={() => setUpgradingId(s.id)}
+                  onDelete={() => setDeletingId(s.id)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
 
       {deletingId && (
         <Dialog title={`Delete ${deletingId}?`} onClose={() => !deleteBusy && setDeletingId(null)}>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-slate-300">
             It goes to the <b>Recycle Bin</b>, so you can get it back from there.
             {runner?.running.includes(deletingId) && ' It is running, so it will be stopped first.'}
           </p>
@@ -211,6 +274,6 @@ export default function App() {
           }}
         />
       )}
-    </main>
+    </div>
   )
 }

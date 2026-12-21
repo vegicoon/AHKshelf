@@ -63,4 +63,33 @@ export function registerAhkLanguage(monaco: typeof Monaco): void {
     ],
     colors: {}
   })
+
+  // Dark theme that matches the app (step 9.4)
+  monaco.editor.defineTheme('ahk-dark', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '7c7394', fontStyle: 'italic' },
+      { token: 'keyword.directive', foreground: 'c4b5fd' },
+      { token: 'keyword', foreground: 'f0abfc' },
+      { token: 'type.hotkey', foreground: 'fbbf24', fontStyle: 'bold' },
+      { token: 'function', foreground: '7dd3fc' },
+      { token: 'variable', foreground: 'fdba74' },
+      { token: 'string', foreground: '86efac' },
+      { token: 'number', foreground: 'f9a8d4' }
+    ],
+    colors: {
+      'editor.background': '#140e22',
+      'editor.lineHighlightBackground': '#ffffff0a',
+      'editorLineNumber.foreground': '#5b5270',
+      'editorLineNumber.activeForeground': '#c4b5fd',
+      'editorGutter.background': '#140e22',
+      'editor.selectionBackground': '#a78bfa40',
+      'editorCursor.foreground': '#e9d5ff',
+      'diffEditor.insertedTextBackground': '#34d39926',
+      'diffEditor.removedTextBackground': '#f8717126',
+      'diffEditor.insertedLineBackground': '#34d39914',
+      'diffEditor.removedLineBackground': '#f8717114'
+    }
+  })
 }

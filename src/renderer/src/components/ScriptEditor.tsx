@@ -59,26 +59,27 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
   }
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
+    <div className="flex h-screen flex-col p-4">
+      <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl">
+      <header className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
         <Button onClick={back}>← Back</Button>
-        <h1 className="truncate font-semibold">
+        <h1 className="truncate font-semibold text-white">
           {scriptId}
-          {dirty && <span className="ml-1 text-amber-600">●</span>}
+          {dirty && <span className="ml-1 text-fuchsia-400">●</span>}
         </h1>
-        <span className="mr-auto text-xs text-slate-400">{dirty ? 'Unsaved changes' : status}</span>
-        <Button onClick={save} disabled={!dirty}>
+        <span className="text-muted mr-auto text-xs">{dirty ? 'Unsaved changes' : status}</span>
+        <Button variant="primary" onClick={save} disabled={!dirty}>
           Save (Ctrl+S)
         </Button>
       </header>
 
-      {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="box-error m-3">{error}</p>}
 
       <div className="min-h-0 flex-1">
         {code !== null && (
           <Editor
             language="ahk"
-            theme="ahk-light"
+            theme="ahk-dark"
             value={code}
             onChange={(v) => setCode(v ?? '')}
             options={{
@@ -90,6 +91,7 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
             }}
           />
         )}
+      </div>
       </div>
     </div>
   )

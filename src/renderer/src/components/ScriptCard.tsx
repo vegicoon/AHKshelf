@@ -43,15 +43,13 @@ export function ScriptCard({
 }: Props) {
   return (
     <div
-      className={`flex flex-col gap-2 rounded-lg border bg-white p-4 shadow-sm transition hover:shadow ${
-        running ? 'border-green-400' : 'border-slate-200 hover:border-blue-400'
-      }`}
+      className={`card flex flex-col gap-2.5 p-4 ${running ? 'card-running' : ''}`}
     >
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onOpen}
-          className="min-w-0 flex-1 truncate text-left font-semibold hover:text-blue-700"
+          className="min-w-0 flex-1 truncate text-left font-semibold text-white hover:text-violet-300"
           title={`Edit ${script.id}`}
         >
           {script.name}
@@ -66,35 +64,35 @@ export function ScriptCard({
       </div>
 
       <button type="button" onClick={onOpen} className="flex flex-1 flex-col gap-2 text-left">
-        <p className="line-clamp-2 min-h-10 text-sm text-slate-600">
-          {script.description || <span className="italic text-slate-400">No description</span>}
+        <p className="line-clamp-2 min-h-10 text-sm text-slate-300">
+          {script.description || <span className="text-slate-500 italic">No description</span>}
         </p>
-        <p className="mt-auto text-xs text-slate-400">
-          {running ? <span className="font-medium text-green-600">Running · </span> : null}
+        <p className="text-muted mt-auto text-xs">
+          {running ? <span className="font-medium text-emerald-300">Running · </span> : null}
           Edited {formatDate(script.modifiedAt)} · {formatSize(script.sizeBytes)}
         </p>
       </button>
 
-      <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-600">
+      <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-300">
         <input
           type="checkbox"
           checked={script.runAtStartup}
           onChange={(e) => onRunAtStartupChange(e.target.checked)}
-          className="h-3.5 w-3.5 accent-green-600"
+          className="h-3.5 w-3.5 accent-violet-500"
         />
         Run at startup
       </label>
 
       <div className="flex items-center gap-2">
         {script.version === 'v1' && (
-          <Button onClick={onUpgrade} className="w-fit !px-2 !py-0.5 !text-xs">
+          <Button onClick={onUpgrade} small>
             Upgrade to v2…
           </Button>
         )}
         <button
           type="button"
           onClick={onDelete}
-          className="ml-auto rounded px-1.5 py-0.5 text-xs text-slate-400 hover:bg-red-50 hover:text-red-700"
+          className="ml-auto rounded-full px-2 py-0.5 text-xs text-slate-500 transition hover:bg-red-500/15 hover:text-red-300"
           title={`Delete ${script.id}`}
         >
           Delete…
@@ -102,20 +100,20 @@ export function ScriptCard({
       </div>
 
       {edited && (
-        <div className="flex items-center gap-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
+        <div className="box-warn flex items-center gap-2">
           <span className="flex-1">⚠ Edited since it started. Restart to apply.</span>
-          <Button onClick={onRestart} className="!px-2 !py-0.5 !text-xs">
+          <Button onClick={onRestart} small>
             Restart
           </Button>
         </div>
       )}
 
       {script.versionWarning && (
-        <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">⚠ {script.versionWarning}</p>
+        <p className="box-warn">⚠ {script.versionWarning}</p>
       )}
 
       {(blocked || error) && (
-        <p className="rounded bg-amber-50 px-2 py-1 text-xs whitespace-pre-wrap text-amber-800">
+        <p className="box-warn whitespace-pre-wrap">
           {blocked ?? error}
         </p>
       )}
