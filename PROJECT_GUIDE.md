@@ -31,10 +31,10 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `docs: add step 9 sub-steps (9.1-9.6)` (not pushed)
+- Commit/PR: `docs: mark 9.1 done as-is` (not pushed; also `docs: add step 9 sub-steps (9.1-9.6)`)
 - Build step (1-10): 9 (planning only, nothing built yet)
 - What changed (1-3 lines):
-  - Build Plan: Evie's QoL list added as 9.1–9.6
+  - Build Plan: Evie's QoL list added as 9.1–9.6; 9.1 ticked (current behavior kept)
 - User-visible impact:
   - None yet
 - Known risk/regression:
@@ -48,7 +48,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (start with 9.1)
+  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (next: 9.2, when Evie says go)
   - Step 10: package with electron-builder (include converter + icon; maybe admin terminal)
 
 ---
@@ -140,7 +140,7 @@ Each step is small and testable. Finish + commit one before the next.
 - [x] **8. v1 → v2 upgrade** — converter + before/after diff
   - Extras done with it: v2 check before saving (removes unreachable `return`s), Delete button (confirm → Recycle Bin), warning when a v2 line sits on v1 code
 - [ ] **9. QoL + extra features** — Evie's list (2026-12-21), one sub-step at a time:
-  - [ ] **9.1 Closing the app stops scripts** — Quit already stops them; closing the window now hides to tray. Ask Evie: should closing the window stop scripts too, or be a setting?
+  - [x] **9.1 Closing the app stops scripts** — already works: tray Quit stops all scripts; ✕ hides to tray and keeps them running. Evie: "its fine as is" (no change)
   - [ ] **9.2 Remove the menu bar** — no File / Edit / View / Window bar
   - [ ] **9.3 Hide AutoHotkey's own tray icons** — running scripts shouldn't add the green "H" icon (e.g. inject `#NoTrayIcon` at launch, without editing her files)
   - [ ] **9.4 Design flavor** — restyle toward her reference screenshot (dark, purple glass look, sidebar, soft rounded cards)
