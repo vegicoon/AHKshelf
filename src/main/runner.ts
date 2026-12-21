@@ -3,8 +3,7 @@ import { statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { RunnerState } from '../shared/types'
 import { findAhkExes } from './ahkExes'
-import { detectVersion } from './detectVersion'
-import { readScript, scriptPath } from './scripts'
+import { runVersion, scriptPath } from './scripts'
 
 // Running scripts, tracked by script ID → the AutoHotkey process
 // and the file's "last modified" time when it started (to spot edits).
@@ -48,9 +47,13 @@ export async function startScript(id: string): Promise<RunnerState> {
   errors.delete(id)
 
   const path = scriptPath(id)
-  const version = detectVersion(await readScript(id))
+  const version = await runVersion(id)
+  if (version === 'unknown') {
+    errors.set(id, "Can't tell if this is v1 or v2. Pick one on the ? badge.")
+    notify()
+    return getRunnerState()
+  }
   const exes = findAhkExes()
-  // Unknown version: try v2 for now (step 5 adds a picker)
   const exe = version === 'v1' ? exes.v1 : exes.v2
 
   if (!exe) {

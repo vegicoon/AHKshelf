@@ -2,6 +2,16 @@
 
 export type AhkVersion = 'v1' | 'v2' | 'unknown'
 
+/** Per-script settings, saved in settings.json (key = script ID). */
+export interface ScriptSettings {
+  versionOverride?: 'v1' | 'v2' // user picked the version on the badge
+}
+
+/** settings.json in Electron's userData folder. */
+export interface Settings {
+  scripts: Record<string, ScriptSettings>
+}
+
 /** One .ahk file in the scripts folder. The file name is its ID. */
 export interface Script {
   id: string // file name, e.g. "CaseCycler.ahk"
@@ -10,7 +20,9 @@ export interface Script {
   sizeBytes: number
   modifiedAt: string // ISO date
   description: string // first comment line, or "" if none
-  version: AhkVersion // detected from the code (see detectVersion.ts)
+  version: AhkVersion // the one used to run it: user's pick if set, else detected
+  detectedVersion: AhkVersion // what detectVersion.ts guessed from the code
+  versionOverride?: 'v1' | 'v2' // set when the user picked on the badge
 }
 
 export interface ScriptList {
@@ -43,6 +55,7 @@ export interface Api {
     save: (id: string, code: string) => Promise<void> // IPC: scripts:save
     create: (name: string) => Promise<string> // IPC: scripts:create → new script's id
     openFolder: () => Promise<void> // IPC: scripts:openFolder
+    setVersion: (id: string, version: 'v1' | 'v2' | null) => Promise<void> // IPC: scripts:setVersion (null = back to auto)
   }
   runner: {
     state: () => Promise<RunnerState> // IPC: runner:state

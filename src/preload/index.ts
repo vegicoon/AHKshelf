@@ -13,7 +13,8 @@ const api: Api = {
     read: (id) => ipcRenderer.invoke('scripts:read', id),
     save: (id, code) => ipcRenderer.invoke('scripts:save', id, code),
     create: (name) => ipcRenderer.invoke('scripts:create', name),
-    openFolder: () => ipcRenderer.invoke('scripts:openFolder')
+    openFolder: () => ipcRenderer.invoke('scripts:openFolder'),
+    setVersion: (id, version) => ipcRenderer.invoke('scripts:setVersion', id, version)
   },
   runner: {
     state: () => ipcRenderer.invoke('runner:state'),

@@ -1,16 +1,18 @@
 import type { Script } from '../../../shared/types'
 import { Button } from './ui/Button'
 import { Toggle } from './ui/Toggle'
+import { VersionBadge } from './VersionBadge'
 
 interface Props {
   script: Script
   running: boolean
   edited: boolean // running, but the file changed since it started
   error?: string // last error, e.g. a syntax error or "v1 not installed"
-  missingExe?: string // set when the needed AutoHotkey version isn't installed
+  blocked?: string // why it can't start (AHK version not installed, or v1/v2 unknown)
   onOpen: () => void
   onToggle: (on: boolean) => void
   onRestart: () => void
+  onVersionChange: (version: 'v1' | 'v2' | null) => void
 }
 
 function formatDate(iso: string): string {
@@ -22,7 +24,17 @@ function formatSize(bytes: number): string {
 }
 
 // One script, shown as a card. Click it to edit; the switch starts/stops it.
-export function ScriptCard({ script, running, edited, error, missingExe, onOpen, onToggle, onRestart }: Props) {
+export function ScriptCard({
+  script,
+  running,
+  edited,
+  error,
+  blocked,
+  onOpen,
+  onToggle,
+  onRestart,
+  onVersionChange
+}: Props) {
   return (
     <div
       className={`flex flex-col gap-2 rounded-lg border bg-white p-4 shadow-sm transition hover:shadow ${
@@ -38,11 +50,12 @@ export function ScriptCard({ script, running, edited, error, missingExe, onOpen,
         >
           {script.name}
         </button>
+        <VersionBadge script={script} onChange={onVersionChange} />
         <Toggle
           on={running}
           onChange={onToggle}
           label={running ? `Stop ${script.name}` : `Start ${script.name}`}
-          disabled={!running && !!missingExe}
+          disabled={!running && !!blocked}
         />
       </div>
 
@@ -65,9 +78,9 @@ export function ScriptCard({ script, running, edited, error, missingExe, onOpen,
         </div>
       )}
 
-      {(missingExe || error) && (
+      {(blocked || error) && (
         <p className="rounded bg-amber-50 px-2 py-1 text-xs whitespace-pre-wrap text-amber-800">
-          {missingExe ?? error}
+          {blocked ?? error}
         </p>
       )}
     </div>

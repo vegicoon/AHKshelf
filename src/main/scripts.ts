@@ -1,8 +1,9 @@
 import { app } from 'electron'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { Script, ScriptList } from '../shared/types'
+import type { AhkVersion, Script, ScriptList, Settings } from '../shared/types'
 import { detectVersion } from './detectVersion'
+import { loadSettings } from './settings'
 
 /**
  * Scripts live in a "scripts" folder inside the app's own folder.
@@ -50,6 +51,7 @@ export async function listScripts(): Promise<ScriptList> {
   const folder = getScriptsFolder()
   await mkdir(folder, { recursive: true })
 
+  const settings = await loadSettings()
   const entries = await readdir(folder, { withFileTypes: true })
   const files = entries.filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.ahk'))
 
@@ -64,13 +66,25 @@ export async function listScripts(): Promise<ScriptList> {
         sizeBytes: info.size,
         modifiedAt: info.mtime.toISOString(),
         description: firstComment(code),
-        version: detectVersion(code)
+        ...versionInfo(f.name, code, settings)
       }
     })
   )
 
   scripts.sort((a, b) => a.name.localeCompare(b.name))
   return { folder, scripts }
+}
+
+/** The version to run with: the user's pick wins over detection. */
+function versionInfo(id: string, code: string, settings: Settings) {
+  const detectedVersion = detectVersion(code)
+  const versionOverride = settings.scripts[id]?.versionOverride
+  return { detectedVersion, versionOverride, version: (versionOverride ?? detectedVersion) as AhkVersion }
+}
+
+/** Version to run a script with (reads its code + settings fresh). */
+export async function runVersion(id: string): Promise<AhkVersion> {
+  return versionInfo(id, await readScript(id), await loadSettings()).version
 }
 
 /** Read one script's code. */

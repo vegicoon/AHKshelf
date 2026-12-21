@@ -1,0 +1,38 @@
+import type { Script } from '../../../shared/types'
+
+interface Props {
+  script: Script
+  onChange: (version: 'v1' | 'v2' | null) => void // null = back to auto-detect
+}
+
+const colors = {
+  v1: 'bg-amber-100 text-amber-800 border-amber-300',
+  v2: 'bg-blue-100 text-blue-800 border-blue-300',
+  unknown: 'bg-red-100 text-red-700 border-red-300'
+}
+
+// Shows v1 / v2 / ? on a card. It's a dropdown: pick v1 or v2 yourself, or go back to auto.
+export function VersionBadge({ script, onChange }: Props) {
+  const auto = script.detectedVersion === 'unknown' ? '?' : script.detectedVersion
+  const value = script.versionOverride ?? 'auto'
+
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value === 'auto' ? null : (e.target.value as 'v1' | 'v2'))}
+      title={
+        script.versionOverride
+          ? `You picked ${script.versionOverride} (auto-detect says ${auto})`
+          : script.version === 'unknown'
+            ? "Can't tell if this is v1 or v2. Pick one."
+            : `Auto-detected as ${auto}. Click to change.`
+      }
+      aria-label={`AutoHotkey version for ${script.name}`}
+      className={`shrink-0 cursor-pointer appearance-none rounded-full border px-2 py-0.5 text-center text-xs font-semibold ${colors[script.version]}`}
+    >
+      <option value="auto">{script.versionOverride ? `auto (${auto})` : auto}</option>
+      <option value="v1">v1{script.versionOverride === 'v1' ? ' ✎' : ''}</option>
+      <option value="v2">v2{script.versionOverride === 'v2' ? ' ✎' : ''}</option>
+    </select>
+  )
+}

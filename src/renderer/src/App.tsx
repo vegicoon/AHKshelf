@@ -22,12 +22,18 @@ export default function App() {
     setRunner(on ? await window.api.runner.start(id) : await window.api.runner.stop(id))
   }
 
-  // Message for a card when the AutoHotkey version it needs isn't installed
-  const missingExe = (s: Script): string | undefined => {
+  // Why a card's switch is off-limits (undefined = it can start)
+  const blockedReason = (s: Script): string | undefined => {
     if (!runner) return undefined
-    if (s.version === 'v1' && !runner.exes.v1) return 'AutoHotkey v1 is not installed, so this v1 script can\'t run.'
-    if (s.version !== 'v1' && !runner.exes.v2) return 'AutoHotkey v2 is not installed.'
+    if (s.version === 'unknown') return "Can't tell if this is v1 or v2. Pick one on the ? badge."
+    if (s.version === 'v1' && !runner.exes.v1) return "AutoHotkey v1 is not installed, so this v1 script can't run."
+    if (s.version === 'v2' && !runner.exes.v2) return "AutoHotkey v2 is not installed, so this v2 script can't run."
     return undefined
+  }
+
+  const setVersion = async (id: string, version: 'v1' | 'v2' | null) => {
+    await window.api.scripts.setVersion(id, version)
+    refresh()
   }
 
   const refresh = useCallback(async () => {
@@ -95,10 +101,11 @@ export default function App() {
                 running={!!runner?.running.includes(s.id)}
                 edited={!!runner?.edited.includes(s.id)}
                 error={runner?.errors[s.id]}
-                missingExe={missingExe(s)}
+                blocked={blockedReason(s)}
                 onOpen={() => setEditingId(s.id)}
                 onToggle={(on) => toggleScript(s.id, on)}
                 onRestart={async () => setRunner(await window.api.runner.restart(s.id))}
+                onVersionChange={(v) => setVersion(s.id, v)}
               />
             ))}
           </div>

@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Canvas |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Fresh rebuild. Step 4 done (real on/off) |
+| Status | Fresh rebuild. Step 5 done (v1/v2 badges) |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -31,18 +31,16 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-20
-- Commit/PR: `feat: start and stop scripts with an on/off switch` (not pushed)
-- Build step (1-9): 4
+- Commit/PR: `feat: show v1/v2 badges and let you pick the version` (not pushed)
+- Build step (1-9): 5
 - What changed (1-3 lines):
-  - `runner.ts` (start/stop, tracks processes), `ahkExes.ts` (find exes), `detectVersion.ts` (v1/v2 rules)
-  - IPC `runner:state/start/stop` + `runner:changed` event; `Script.version` added
-  - Shared `ui/Toggle`; cards show switch, Running, errors
+  - `settings.ts` loads/saves `settings.json` (env `AHK_CANVAS_SETTINGS` overrides path, for testing)
+  - `Script` now has `version` (used to run), `detectedVersion`, `versionOverride`; IPC `scripts:setVersion`
+  - `VersionBadge` component on each card
 - User-visible impact:
-  - Flip a card's switch to really run the script
+  - Each card shows v1 / v2 / ?; click it to change. "?" must be picked before it can run
 - Known risk/regression:
-  - On/off is not remembered after restart yet (step 6 saves it in settings.json)
-  - Follow-up commit `feat: warn when a running script was edited, with a Restart button`: IPC `runner:restart`, `RunnerState.edited`
-  - If a script is already running outside the app, AHK's own #SingleInstance prompt may appear
+  - Changing the version of a running script takes effect on the next start/Restart
 
 ### Blockers/Questions
 
@@ -51,7 +49,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 5: v1/v2 badges + "?" picker (detection logic already exists)
+  - Step 6: start with Windows (app setting + per-script "Run at startup" switch)
 
 ---
 
@@ -96,7 +94,8 @@ Electron main process
 3. No directive? Guess from syntax:
    - v1 hints: `MsgBox, text`, `%var%`, `:=` mixed with `=` assigns, `IfWinExist`
    - v2 hints: `MsgBox("text")`, function-call style everywhere, `=>`
-4. Still unsure → mark **"?"** and let the user pick
+4. Still unsure → mark **"?"** and let the user pick (switch is disabled until they do)
+5. The user's pick (badge dropdown) always wins; saved as `versionOverride` in `settings.json`
 
 ### Running
 - v2 scripts → AutoHotkey **v2** exe
@@ -106,7 +105,6 @@ Electron main process
   - v1: newest `Program Files\AutoHotkey\v1.x\AutoHotkeyU64.exe`, or old-style `AutoHotkey\AutoHotkeyU64.exe`
   - Env `AHK_CANVAS_AHK_ROOT` overrides the search folder (testing)
   - Settings override: later
-- Unknown version runs with v2 for now (step 5 adds the "?" picker)
 
 ### Upgrade (v1 → v2)
 - Uses the community **AHK-v2-script-converter** (github.com/mmikeww/AHK-v2-script-converter)
@@ -124,7 +122,7 @@ Each step is small and testable. Finish + commit one before the next.
 - [x] **2. Script cards** — read `.ahk` files from the scripts folder, show as cards
 - [x] **3. Create + edit** — code editor (Monaco), save back to the file
 - [x] **4. Real on/off** — start/stop AutoHotkey for a script
-- [ ] **5. v1/v2 badges** — detection rules above, badge on each card
+- [x] **5. v1/v2 badges** — detection rules above, badge on each card
 - [ ] **6. Start with Windows** — two separate switches:
   - **App:** Settings toggle "Launch AHK Canvas at Windows startup" (Electron `app.setLoginItemSettings`)
   - **Scripts:** "Run at startup" switch on each card, saved as `runAtStartup: true/false` in `settings.json`
@@ -152,7 +150,7 @@ Each step is small and testable. Finish + commit one before the next.
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
 - `src/renderer/` — React UI
   - `App.tsx` — main page
-  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog (later: VersionBadge, UpgradeDiff, Settings)
+  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog, VersionBadge (later: UpgradeDiff, Settings)
   - `monaco/` — offline Monaco setup + AHK syntax colors
   - `components/ui/` — shared Button, Dialog, Toggle
 - `src/shared/types.ts` — types used by both sides (Script, Settings)
@@ -196,10 +194,11 @@ Each step is small and testable. Finish + commit one before the next.
 - Load errors (e.g. syntax) show on the card; "v1/v2 not installed" disables the switch
 - Quitting the app stops every script it started
 - Running script edited (in the app or outside) → card warns "Edited since it started" + **Restart** button
+- v1 / v2 / ? badge on each card. It's a dropdown: pick v1 or v2 (shows ✎), or back to auto
+- "?" scripts can't start until you pick a version
 
 ### Planned
 - [ ] Delete (and rename) scripts
-- [ ] v1/v2 badges
 - [ ] Launch AHK Canvas at Windows startup (app setting)
 - [ ] "Run at startup" switch on each script card
 - [ ] System tray
