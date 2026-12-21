@@ -6,7 +6,8 @@ import { startUpdateCheck } from './updater'
 import { stopAll } from './runner'
 import { launchedAtLogin, startStartupScripts } from './startup'
 import { createTray, tellHiddenToTray } from './tray'
-import { hasUnsaved } from './unsaved'
+import { hasUnsaved, setUnsaved } from './unsaved'
+import { dropDrafts } from './drafts'
 
 let win: BrowserWindow | null = null
 let quitting = false // true once the user really chose Quit
@@ -98,7 +99,8 @@ function start(): void {
 }
 
 // Any quit (tray menu, update) stops every script we started: no orphaned AHK processes.
-// At Windows shutdown this doesn't run, but then Windows closes the scripts itself.
+// At Windows shutdown this doesn't run, but then Windows closes the scripts itself,
+// and unsaved code is kept as a draft (drafts.ts).
 app.on('before-quit', (e) => {
   if (!okToQuit()) {
     e.preventDefault()
@@ -107,4 +109,12 @@ app.on('before-quit', (e) => {
   }
   quitting = true
   stopAll()
+  if (hasUnsaved()) {
+    // "Quit without saving": remove the kept copy of the unsaved code first, then really quit
+    e.preventDefault()
+    setUnsaved(false)
+    dropDrafts()
+      .catch(() => undefined)
+      .finally(() => app.quit())
+  }
 })

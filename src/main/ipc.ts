@@ -8,7 +8,9 @@ import { checkV2Code } from './checkV2'
 import { checkImport, importScripts } from './importScripts'
 import { downloadUpdate, getUpdateState } from './updater'
 import { setUnsaved } from './unsaved'
+import { listDrafts, readDraft, removeDraft, saveDraft } from './drafts'
 import { applyUpgrade, previewUpgrade } from './upgrade'
+import type { Draft } from '../shared/types'
 
 // Every IPC channel lives here. Name them "area:action".
 export function registerIpc(): void {
@@ -28,6 +30,7 @@ export function registerIpc(): void {
     if ((await stopScript(id)).running.includes(id)) throw new Error("It's still running and couldn't be stopped.")
     await shell.trashItem(path)
     await removeScriptSettings(id)
+    await removeDraft(id)
     forgetError(id)
     runnerChanged()
   })
@@ -78,6 +81,13 @@ export function registerIpc(): void {
 
   ipcMain.handle('update:state', () => getUpdateState())
   ipcMain.handle('update:download', () => downloadUpdate())
+
+  ipcMain.handle('drafts:save', (_e, id: string, draft: Draft) =>
+    saveDraft(id, { code: String(draft.code), base: String(draft.base) })
+  )
+  ipcMain.handle('drafts:read', (_e, id: string) => readDraft(id))
+  ipcMain.handle('drafts:remove', (_e, id: string) => removeDraft(id))
+  ipcMain.handle('drafts:list', () => listDrafts())
 
   ipcMain.handle('editor:unsaved', (_e, value: boolean) => setUnsaved(value === true))
 

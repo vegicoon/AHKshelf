@@ -24,6 +24,10 @@ const api: Api = {
     previewUpgrade: (id) => ipcRenderer.invoke('upgrade:preview', id),
     applyUpgrade: (id, code, before) => ipcRenderer.invoke('upgrade:apply', id, code, before),
     checkV2: (code) => ipcRenderer.invoke('upgrade:check', code),
+    saveDraft: (id, draft) => ipcRenderer.invoke('drafts:save', id, draft),
+    readDraft: (id) => ipcRenderer.invoke('drafts:read', id),
+    removeDraft: (id) => ipcRenderer.invoke('drafts:remove', id),
+    listDrafts: () => ipcRenderer.invoke('drafts:list'),
     setUnsaved: (value) => ipcRenderer.invoke('editor:unsaved', value)
   },
   app: {

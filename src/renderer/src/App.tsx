@@ -88,6 +88,18 @@ export default function App() {
     seenErrors.current = runner.errors
   }, [runner, notify])
 
+  // Unsaved code left over from a shutdown or crash: say so once per launch
+  useEffect(() => {
+    window.api.scripts
+      .listDrafts()
+      .then((ids) => {
+        for (const id of ids) {
+          notify('info', `${id} has unsaved code from last time.`, { label: 'Open it', run: () => setEditingId((open) => open ?? id) })
+        }
+      })
+      .catch(() => undefined)
+  }, [notify])
+
   const toggleScript = async (id: string, on: boolean) => {
     // The switch itself shows on/off; problems arrive as error notifications (above)
     setRunner(on ? await window.api.runner.start(id) : await window.api.runner.stop(id))
@@ -226,6 +238,7 @@ export default function App() {
   if (editingId) {
     return (
       <ScriptEditor
+        key={editingId}
         scriptId={editingId}
         onClose={() => {
           setEditingId(null)

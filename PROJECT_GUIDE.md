@@ -31,14 +31,15 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: ask before cancelling an edited upgrade`
+- Commit/PR: `feat: keep unsaved code through a shutdown or crash`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `UpgradeDiff.tsx`: Cancel asks first if the v2 side was edited
+  - New `src/main/drafts.ts`: the editor's unsaved code is kept on disk half a second after typing
+  - The bell says which script has unsaved code from last time, and the editor opens it again
 - User-visible impact:
-  - Edits on the upgrade screen can't be lost with one click
+  - A Windows shutdown or a crash no longer loses typed code
 - Known risk/regression:
-  - None
+  - Edits on the upgrade screen aren't kept (the v1 script itself is safe)
 
 ### Blockers/Questions
 
@@ -189,6 +190,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
   - `ipc.ts` — all IPC handlers in one place
   - `scripts.ts` — read/write/list `.ahk` files
   - `textFiles.ts` — read any encoding, save safely (temp file + rename). Scripts and settings go through here
+  - `drafts.ts` — keeps the editor's unsaved code in `userData\drafts`, until it's saved or dropped
   - `unsaved.ts` — is there unsaved code in the window? Quit and update check it
   - `runner.ts` — start/stop AutoHotkey processes
   - `successor.ts` — find or end the new process a script starts when it uses `Reload`

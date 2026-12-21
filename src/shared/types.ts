@@ -34,6 +34,12 @@ export interface ScriptList {
   scripts: Script[]
 }
 
+/** Unsaved code from the editor, kept so a shutdown or crash can't lose it. */
+export interface Draft {
+  code: string // what was typed
+  base: string // the saved code it started from
+}
+
 /** Result of converting a v1 script (nothing saved yet). */
 export interface UpgradePreview {
   before: string // the v1 code now
@@ -93,6 +99,10 @@ export interface Api {
     previewUpgrade: (id: string) => Promise<UpgradePreview> // IPC: upgrade:preview (saves nothing)
     applyUpgrade: (id: string, code: string, before: string) => Promise<string> // IPC: upgrade:apply → backup file path
     checkV2: (code: string) => Promise<V2Check> // IPC: upgrade:check (loads the code with v2, runs nothing)
+    saveDraft: (id: string, draft: Draft) => Promise<void> // IPC: drafts:save (kept until saved or dropped)
+    readDraft: (id: string) => Promise<Draft | null> // IPC: drafts:read
+    removeDraft: (id: string) => Promise<void> // IPC: drafts:remove
+    listDrafts: () => Promise<string[]> // IPC: drafts:list → script IDs with unsaved code from last time
     setUnsaved: (value: boolean) => Promise<void> // IPC: editor:unsaved (quit and update wait for it)
   }
   app: {
