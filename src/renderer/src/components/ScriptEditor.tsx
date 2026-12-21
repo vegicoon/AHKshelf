@@ -1,5 +1,6 @@
 import Editor from '@monaco-editor/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNotify } from '../notifications'
 import { Button } from './ui/Button'
 
 interface Props {
@@ -14,6 +15,7 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const dirty = code !== null && code !== savedCode.current
+  const { notify } = useNotify()
 
   useEffect(() => {
     window.api.scripts
@@ -32,10 +34,12 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
       savedCode.current = code
       setStatus(`Saved at ${new Date().toLocaleTimeString()}`)
       setError('')
+      notify('success', `Saved ${scriptId}`)
     } catch (e) {
       setError(String(e))
+      notify('error', `Couldn't save ${scriptId}: ${String(e).replace(/^.*?Error: /, '')}`)
     }
-  }, [code, scriptId])
+  }, [code, scriptId, notify])
 
   // Ctrl+S anywhere on the page
   useEffect(() => {

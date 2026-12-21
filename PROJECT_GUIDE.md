@@ -31,12 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: hide AutoHotkey's own tray icons` (not pushed)
-- Build step (1-10): 9.3
+- Commit/PR: `feat: notifications bell and refresh feedback` (not pushed)
+- Build step (1-10): 9.5 + 9.6
 - What changed (1-3 lines):
-  - `runner.ts` passes `/include resources/no-tray-icon.ahk`; new `resources.ts` (`resourcePath()`), used by `upgrade.ts` too
+  - `notifications.tsx`: provider + toasts + bell; App/editor call `notify()`; green notice bar removed
+  - New script errors (runner state) become error notifications
 - User-visible impact:
-  - Running scripts no longer add a green "H" icon to the tray (a script that turns its icon back on itself still can)
+  - Bell (top right) collects every notice; Refresh now confirms it ran
 - Known risk/regression:
   - None
   - Step 10 (packaging) must ship `resources/converter` and `resources/no-tray-icon.ahk` as extraResources
@@ -48,7 +49,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (next: 9.5 + 9.6, then 9.4 design)
+  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (next: 9.4 design)
   - Step 10: package with electron-builder (include converter + icon; maybe admin terminal)
 
 ---
@@ -144,8 +145,8 @@ Each step is small and testable. Finish + commit one before the next.
   - [x] **9.2 Remove the menu bar** — `Menu.setApplicationMenu(null)` in `index.ts`
   - [x] **9.3 Hide AutoHotkey's own tray icons** — runner starts AHK with `/include resources/no-tray-icon.ahk` (`#NoTrayIcon`), works in v1 + v2, scripts untouched
   - [ ] **9.4 Design flavor** — restyle toward her reference screenshot (dark, purple glass look, sidebar, soft rounded cards)
-  - [ ] **9.5 Notifications button** — one place where all notices land (saved, deleted, upgraded, errors...)
-  - [ ] **9.6 Refresh feedback** — show a notice that Refresh actually happened
+  - [x] **9.5 Notifications button** — bell in the header with an unread count; every notice pops up briefly (toast) and lands in the bell list (created, saved, deleted, upgraded, script errors). `src/renderer/src/notifications.tsx` (`useNotify().notify(kind, text)`)
+  - [x] **9.6 Refresh feedback** — Refresh button says "Refreshed: N scripts found." (the quiet focus refresh stays quiet)
 - [ ] **10. Package it** — Windows installer
 
 ---
@@ -154,6 +155,7 @@ Each step is small and testable. Finish + commit one before the next.
 
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
+  - `notifications.tsx` — notify() + toasts + bell (all notices go through here)
 - `resources/icon.png` — app + tray icon
 - `resources/converter/` — bundled v1 → v2 converter (pinned, Unlicense)
 - `resources/no-tray-icon.ahk` — `/include`d into every script we start, hides AHK's tray icon
@@ -169,6 +171,7 @@ Each step is small and testable. Finish + commit one before the next.
   - `validateV2.ts` — load-only v2 check for scripts the rules can't place
   - `settings.ts` — load/save `settings.json`
   - `upgrade.ts` — v1 → v2 convert preview + apply with backup
+  - `resources.ts` — `resourcePath()` for files in /resources (dev + packaged)
   - `checkV2.ts` — load code with v2 `/Validate` and collect errors + warnings
   - `startup.ts` — Windows login item + start "Run at startup" scripts
 - `src/preload/index.ts` — exposes `window.api` via contextBridge

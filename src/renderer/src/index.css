@@ -4,3 +4,54 @@ body {
   @apply bg-slate-50 text-slate-900 antialiased;
   font-family: 'Segoe UI', system-ui, sans-serif;
 }
+
+/* Notifications (step 9.5): toasts, bell, panel */
+@layer components {
+  .text-muted {
+    @apply text-slate-500;
+  }
+  .link-muted {
+    @apply text-slate-500 hover:text-slate-900;
+  }
+  .icon-btn {
+    @apply flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-100;
+  }
+  .bell-badge {
+    @apply absolute -top-1.5 -right-1.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] leading-5 font-semibold text-white;
+  }
+  .glass-panel {
+    @apply rounded-lg border border-slate-200 bg-white shadow-xl;
+  }
+  .toast {
+    @apply pointer-events-auto flex items-start gap-2 rounded-lg border bg-white px-3 py-2 text-sm shadow-lg;
+    animation: toast-in 0.18s ease-out;
+  }
+  .toast-success {
+    @apply border-green-300;
+  }
+  .toast-info {
+    @apply border-slate-300;
+  }
+  .toast-error {
+    @apply border-red-300;
+  }
+  .note-dot {
+    @apply mt-1.5 h-2 w-2 shrink-0 rounded-full;
+  }
+  .note-dot-success {
+    @apply bg-green-500;
+  }
+  .note-dot-info {
+    @apply bg-blue-500;
+  }
+  .note-dot-error {
+    @apply bg-red-500;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

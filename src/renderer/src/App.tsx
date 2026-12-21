@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RunnerState, Script, ScriptList } from '../../shared/types'
 import { NewScriptDialog } from './components/NewScriptDialog'
 import { ScriptCard } from './components/ScriptCard'
@@ -7,6 +7,7 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { UpgradeDiff } from './components/UpgradeDiff'
 import { Button } from './components/ui/Button'
 import { Dialog } from './components/ui/Dialog'
+import { NotificationBell, useNotify } from './notifications'
 
 export default function App() {
   const [list, setList] = useState<ScriptList | null>(null)
@@ -15,10 +16,10 @@ export default function App() {
   const [showNew, setShowNew] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [upgradingId, setUpgradingId] = useState<string | null>(null) // v1 script being upgraded
-  const [notice, setNotice] = useState('') // short success message
   const [deletingId, setDeletingId] = useState<string | null>(null) // asking "are you sure?"
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [runner, setRunner] = useState<RunnerState | null>(null) // what's running
+  const { notify } = useNotify()
 
   // Get runner state now, then listen for changes (a script may stop or crash by itself)
   useEffect(() => {
@@ -26,7 +27,18 @@ export default function App() {
     return window.api.runner.onChange(setRunner)
   }, [])
 
+  // A new script error (e.g. it crashed, or AHK isn't installed) also goes to notifications
+  const seenErrors = useRef<Record<string, string>>({})
+  useEffect(() => {
+    if (!runner) return
+    for (const [id, msg] of Object.entries(runner.errors)) {
+      if (seenErrors.current[id] !== msg) notify('error', `${id}: ${msg}`)
+    }
+    seenErrors.current = runner.errors
+  }, [runner, notify])
+
   const toggleScript = async (id: string, on: boolean) => {
+    // The switch itself shows on/off; problems arrive as error notifications (above)
     setRunner(on ? await window.api.runner.start(id) : await window.api.runner.stop(id))
   }
 
@@ -49,22 +61,34 @@ export default function App() {
     refresh()
   }
 
-  const refresh = useCallback(async () => {
+  // Quiet reload (on start, on window focus, after changes). Returns the list, or null if it failed.
+  const refresh = useCallback(async (): Promise<ScriptList | null> => {
     try {
-      setList(await window.api.scripts.list())
+      const l = await window.api.scripts.list()
+      setList(l)
       setRunner(await window.api.runner.state()) // re-checks installed AHK versions too
       setError('')
+      return l
     } catch (e) {
       setError(String(e))
+      return null
     }
   }, [])
+
+  // The Refresh button: same reload, but says that it happened (step 9.6)
+  const refreshButton = async () => {
+    const l = await refresh()
+    if (l) notify('success', `Refreshed: ${l.scripts.length} script${l.scripts.length === 1 ? '' : 's'} found.`)
+    else notify('error', "Refresh failed. See the message at the top.")
+  }
 
   // Load on start, and re-read when the window gets focus
   // (scripts may be edited outside the app).
   useEffect(() => {
     refresh()
-    window.addEventListener('focus', refresh)
-    return () => window.removeEventListener('focus', refresh)
+    const onFocus = () => void refresh()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
   }, [refresh])
 
   const deleteScript = async () => {
@@ -72,9 +96,9 @@ export default function App() {
     setDeleteBusy(true)
     try {
       await window.api.scripts.delete(deletingId)
-      setNotice(`${deletingId} was moved to the Recycle Bin.`)
+      notify('success', `${deletingId} was moved to the Recycle Bin.`)
     } catch (e) {
-      setError(`Couldn't delete ${deletingId}: ${String(e).replace(/^.*?Error: /, '')}`)
+      notify('error', `Couldn't delete ${deletingId}: ${String(e).replace(/^.*?Error: /, '')}`)
     } finally {
       setDeleteBusy(false)
       setDeletingId(null)
@@ -87,7 +111,7 @@ export default function App() {
       <UpgradeDiff
         scriptId={upgradingId}
         onClose={(saved) => {
-          if (saved) setNotice(`${upgradingId} is now v2. The v1 original was saved in scripts\\backups.`)
+          if (saved) notify('success', `${upgradingId} is now v2. The v1 original was saved in scripts\\backups.`)
           setUpgradingId(null)
           refresh()
         }}
@@ -114,20 +138,13 @@ export default function App() {
         <Button variant="primary" onClick={() => setShowNew(true)}>
           + New script
         </Button>
-        <Button onClick={refresh}>Refresh</Button>
+        <Button onClick={refreshButton}>Refresh</Button>
         <Button onClick={() => window.api.scripts.openFolder()}>Open scripts folder</Button>
         <Button onClick={() => setShowSettings(true)}>Settings</Button>
+        <NotificationBell />
       </header>
 
       {error && <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      {notice && (
-        <p className="mb-4 flex items-center rounded-md bg-green-50 p-3 text-sm text-green-800">
-          <span className="flex-1">{notice}</span>
-          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss" className="px-2">
-            ✕
-          </button>
-        </p>
-      )}
 
       {list && list.scripts.length === 0 && (
         <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-slate-500">
@@ -189,6 +206,7 @@ export default function App() {
           onCancel={() => setShowNew(false)}
           onCreated={(id) => {
             setShowNew(false)
+            notify('success', `Created ${id}`)
             setEditingId(id)
           }}
         />
