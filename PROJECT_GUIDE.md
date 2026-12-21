@@ -31,15 +31,14 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `docs: renumber plan, add step 9 for QoL` (pushed with the step 8 commits)
-- Build step (1-9): extra (between 8 and 9)
+- Commit/PR: `docs: add step 9 sub-steps (9.1-9.6)` (not pushed)
+- Build step (1-10): 9 (planning only, nothing built yet)
 - What changed (1-3 lines):
-  - `detectVersion.ts`: `guessFromSyntax()` split out; `scripts.ts` adds `versionWarning` (rule 7)
-  - ScriptCard shows the warning
+  - Build Plan: Evie's QoL list added as 9.1–9.6
 - User-visible impact:
-  - v1 code under a `#Requires AutoHotkey v2` line no longer quietly shows as v2
+  - None yet
 - Known risk/regression:
-  - None known
+  - None
   - Step 10 (packaging) must ship `resources/converter` as extraResources
 
 ### Blockers/Questions
@@ -49,7 +48,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 9: QoL + extra features (ask the user for the list)
+  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (start with 9.1)
   - Step 10: package with electron-builder (include converter + icon; maybe admin terminal)
 
 ---
@@ -140,7 +139,13 @@ Each step is small and testable. Finish + commit one before the next.
 - [x] **7. System tray** — close hides to tray; tray menu to show/quit
 - [x] **8. v1 → v2 upgrade** — converter + before/after diff
   - Extras done with it: v2 check before saving (removes unreachable `return`s), Delete button (confirm → Recycle Bin), warning when a v2 line sits on v1 code
-- [ ] **9. QoL + extra features** — list to be decided with the user
+- [ ] **9. QoL + extra features** — Evie's list (2026-12-21), one sub-step at a time:
+  - [ ] **9.1 Closing the app stops scripts** — Quit already stops them; closing the window now hides to tray. Ask Evie: should closing the window stop scripts too, or be a setting?
+  - [ ] **9.2 Remove the menu bar** — no File / Edit / View / Window bar
+  - [ ] **9.3 Hide AutoHotkey's own tray icons** — running scripts shouldn't add the green "H" icon (e.g. inject `#NoTrayIcon` at launch, without editing her files)
+  - [ ] **9.4 Design flavor** — restyle toward her reference screenshot (dark, purple glass look, sidebar, soft rounded cards)
+  - [ ] **9.5 Notifications button** — one place where all notices land (saved, deleted, upgraded, errors...)
+  - [ ] **9.6 Refresh feedback** — show a notice that Refresh actually happened
 - [ ] **10. Package it** — Windows installer
 
 ---
