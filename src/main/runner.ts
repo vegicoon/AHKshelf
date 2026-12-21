@@ -3,6 +3,7 @@ import { statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { RunnerState } from '../shared/types'
 import { findAhkExes } from './ahkExes'
+import { resourcePath } from './resources'
 import { runVersion, scriptPath } from './scripts'
 
 // Running scripts, tracked by script ID → the AutoHotkey process
@@ -65,7 +66,9 @@ export async function startScript(id: string): Promise<RunnerState> {
   }
 
   // /ErrorStdOut: load errors go to us (shown on the card) instead of a pop-up
-  const child = spawn(exe, ['/ErrorStdOut', path], { cwd: dirname(path), windowsHide: false })
+  // /include no-tray-icon.ahk: adds #NoTrayIcon without touching the script (AHK Canvas has its own tray icon)
+  const noTray = resourcePath('no-tray-icon.ahk')
+  const child = spawn(exe, ['/ErrorStdOut', '/include', noTray, path], { cwd: dirname(path), windowsHide: false })
   let stderr = ''
   child.stderr?.on('data', (d) => (stderr += d.toString()))
   child.stdout?.resume()

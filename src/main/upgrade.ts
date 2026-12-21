@@ -1,10 +1,10 @@
-import { app } from 'electron'
 import { spawn } from 'node:child_process'
 import { copyFile, mkdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { UpgradePreview } from '../shared/types'
 import { findAhkExes } from './ahkExes'
+import { resourcePath } from './resources'
 import { checkV2Code, removeUnreachableReturns } from './checkV2'
 import { getScriptsFolder, readScript, saveScript, scriptPath } from './scripts'
 import { setVersionOverride } from './settings'
@@ -14,8 +14,7 @@ import { setVersionOverride } from './settings'
 // apply (backup first). Nothing is overwritten without the user clicking Save.
 
 function converterFolder(): string {
-  // Packaged app: step 10 (packaging) must copy resources/converter next to the app (extraResources)
-  return app.isPackaged ? join(process.resourcesPath, 'converter') : join(app.getAppPath(), 'resources', 'converter')
+  return resourcePath('converter')
 }
 
 /** Make sure the converted code says it's v2, so the badge and runner agree. */

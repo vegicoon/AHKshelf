@@ -31,15 +31,15 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: remove the menu bar` (not pushed)
-- Build step (1-10): 9.2
+- Commit/PR: `feat: hide AutoHotkey's own tray icons` (not pushed)
+- Build step (1-10): 9.3
 - What changed (1-3 lines):
-  - No File / Edit / View / Window menu bar (also drops its shortcuts like Ctrl+R reload)
+  - `runner.ts` passes `/include resources/no-tray-icon.ahk`; new `resources.ts` (`resourcePath()`), used by `upgrade.ts` too
 - User-visible impact:
-  - Cleaner window, no menu bar
+  - Running scripts no longer add a green "H" icon to the tray (a script that turns its icon back on itself still can)
 - Known risk/regression:
   - None
-  - Step 10 (packaging) must ship `resources/converter` as extraResources
+  - Step 10 (packaging) must ship `resources/converter` and `resources/no-tray-icon.ahk` as extraResources
 
 ### Blockers/Questions
 
@@ -48,7 +48,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (next: 9.3)
+  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (next: 9.5 + 9.6, then 9.4 design)
   - Step 10: package with electron-builder (include converter + icon; maybe admin terminal)
 
 ---
@@ -142,7 +142,7 @@ Each step is small and testable. Finish + commit one before the next.
 - [ ] **9. QoL + extra features** — Evie's list (2026-12-21), one sub-step at a time:
   - [x] **9.1 Closing the app stops scripts** — already works: tray Quit stops all scripts; ✕ hides to tray and keeps them running. Evie: "its fine as is" (no change)
   - [x] **9.2 Remove the menu bar** — `Menu.setApplicationMenu(null)` in `index.ts`
-  - [ ] **9.3 Hide AutoHotkey's own tray icons** — running scripts shouldn't add the green "H" icon (e.g. inject `#NoTrayIcon` at launch, without editing her files)
+  - [x] **9.3 Hide AutoHotkey's own tray icons** — runner starts AHK with `/include resources/no-tray-icon.ahk` (`#NoTrayIcon`), works in v1 + v2, scripts untouched
   - [ ] **9.4 Design flavor** — restyle toward her reference screenshot (dark, purple glass look, sidebar, soft rounded cards)
   - [ ] **9.5 Notifications button** — one place where all notices land (saved, deleted, upgraded, errors...)
   - [ ] **9.6 Refresh feedback** — show a notice that Refresh actually happened
@@ -156,6 +156,7 @@ Each step is small and testable. Finish + commit one before the next.
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
 - `resources/icon.png` — app + tray icon
 - `resources/converter/` — bundled v1 → v2 converter (pinned, Unlicense)
+- `resources/no-tray-icon.ahk` — `/include`d into every script we start, hides AHK's tray icon
 - `scripts/` — the user's `.ahk` files (git-ignored except `.gitkeep`)
 - `src/main/` — Electron main process
   - `index.ts` — app start, window, close-to-tray, single instance
