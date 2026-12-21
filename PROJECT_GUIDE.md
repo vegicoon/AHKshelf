@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: pick v1 or v2 for a new script`
+- Commit/PR: `fix: selecting text no longer closes a pop-up`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New script dialog has a v2 / v1 choice; `createScript` writes the matching `#Requires` line
+  - `Dialog.tsx`: only a click that starts and ends outside the box closes it
 - User-visible impact:
-  - New scripts can be v1. Default is v2, unless only v1 is installed
+  - Letting go of the mouse outside a pop-up keeps it open
 - Known risk/regression:
   - None
 
