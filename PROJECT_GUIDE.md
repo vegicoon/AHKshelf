@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: say when "Run at startup" won't start with Windows`
+- Commit/PR: `fix: keep looking for updates while the app is open`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - Card shows a line under "Run at startup" when AHK Shelf itself doesn't start with Windows, with a link that turns it on
+  - `updater.ts` checks at start and every 6 hours after that
 - User-visible impact:
-  - It's clear when a "Run at startup" script really starts
+  - An app that sits in the tray for weeks still hears about updates
 - Known risk/regression:
   - None
 
@@ -153,20 +153,20 @@ Each step is small and testable. Finish + commit one before the next.
   - `extraResources`: `converter/`, `no-tray-icon.ahk`; `files` includes `resources/icon.png`
   - Start-with-Windows entry points at the installed exe (`"…\AHK Shelf.exe" --hidden`)
   - AutoHotkey missing → error notice once per launch with **Open autohotkey.com** (main page only) + sidebar link
-  - `src/main/updater.ts` (electron-updater, GitHub Releases): checks 5 s after start (installed only) → 🔔 "Update available" + **Download and restart** → silent install, reopens
+  - `src/main/updater.ts` (electron-updater, GitHub Releases): checks 5 s after start and every 6 hours (installed only) → 🔔 "Update available" + **Download and restart** → silent install, reopens
   - Tested end to end: install, scripts next to exe, Run entry, real update 0.1.0 → 0.1.1 (local test server), uninstall keeps scripts
 
 ---
 
 ## Publishing a Release (auto-update)
 
-Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship a new version:
+Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every 6 hours. To ship a new version:
 
 1. Bump `"version"` in `package.json` (e.g. `0.1.0` → `0.1.1`), commit, push.
 2. One time: make a GitHub token (Settings → Developer settings → Fine-grained token, repo `ahkShelf`, **Contents: Read and write**). Never commit it.
 3. In PowerShell in the project folder: `$env:GH_TOKEN = "<token>"` then `npm run release`.
    - Builds the installer and uploads `AHK-Shelf-Setup-<version>.exe`, `.blockmap` and `latest.yml` to a **draft** release.
-4. On GitHub → Releases → open the draft → **Publish release**. Installed apps see it next time they start.
+4. On GitHub → Releases → open the draft → **Publish release**. Installed apps see it at their next check.
 - First install for anyone: download `AHK-Shelf-Setup-<version>.exe` from the Releases page.
 - Don't delete `latest.yml` from a release: the updater reads it.
 

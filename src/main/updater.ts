@@ -4,7 +4,7 @@ import type { UpdateState } from '../shared/types'
 import { hasUnsaved, onAllSaved } from './unsaved'
 
 // Auto-update from GitHub Releases (vegicoon/ahkShelf, see electron-builder.yml "publish").
-// Checks once at start (installed app only). Nothing downloads until the user clicks
+// Checks at start and every 6 hours after that (installed app only). Nothing downloads until the user clicks
 // "Download and restart" in the notifications. Publishing a release is done by hand (see PROJECT_GUIDE.md).
 
 let state: UpdateState = { status: 'idle' }
@@ -30,6 +30,11 @@ function installSoon(): void {
   }, 1500)
 }
 
+function check(): void {
+  if (state.status === 'downloading' || state.status === 'ready') return // already busy with one
+  autoUpdater.checkForUpdates().catch(() => undefined) // e.g. offline: the next check tries again
+}
+
 export function startUpdateCheck(): void {
   if (!app.isPackaged) return // dev copy: nothing to update
   autoUpdater.autoDownload = false
@@ -50,7 +55,9 @@ export function startUpdateCheck(): void {
   })
 
   // Wait a bit so startup isn't slowed down
-  setTimeout(() => autoUpdater.checkForUpdates().catch(() => undefined), 5000)
+  setTimeout(check, 5000)
+  // The app can sit in the tray for weeks, so keep looking
+  setInterval(check, 6 * 60 * 60 * 1000)
 }
 
 export async function downloadUpdate(): Promise<void> {
