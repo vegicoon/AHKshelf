@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { registerIpc } from './ipc'
+import { stopAll } from './runner'
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -30,6 +31,9 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
 })
+
+// Quitting the app stops every script it started (decision: no orphaned AHK processes).
+app.on('before-quit', () => stopAll())
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

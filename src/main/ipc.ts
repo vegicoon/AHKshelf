@@ -1,5 +1,6 @@
-import { ipcMain, shell } from 'electron'
+import { BrowserWindow, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
+import { getRunnerState, onRunnerChange, startScript, stopScript } from './runner'
 import { createScript, getScriptsFolder, listScripts, readScript, saveScript } from './scripts'
 
 // Every IPC channel lives here. Name them "area:action".
@@ -13,5 +14,15 @@ export function registerIpc(): void {
     const folder = getScriptsFolder()
     await mkdir(folder, { recursive: true })
     await shell.openPath(folder)
+  })
+
+  ipcMain.handle('runner:state', () => getRunnerState())
+  ipcMain.handle('runner:start', (_e, id: string) => startScript(id))
+  ipcMain.handle('runner:stop', (_e, id: string) => stopScript(id))
+
+  // Push runner changes (start, stop, script exited or crashed) to every window
+  onRunnerChange(() => {
+    const state = getRunnerState()
+    for (const win of BrowserWindow.getAllWindows()) win.webContents.send('runner:changed', state)
   })
 }

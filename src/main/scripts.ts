@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Script, ScriptList } from '../shared/types'
+import { detectVersion } from './detectVersion'
 
 /**
  * Scripts live in a "scripts" folder inside the app's own folder.
@@ -37,7 +38,7 @@ function firstComment(code: string): string {
  * Turn a script ID (its file name) into a full path.
  * Refuses anything that isn't a plain "name.ahk" so the UI can't reach other folders.
  */
-function pathForId(id: string): string {
+export function scriptPath(id: string): string {
   if (!/^[^\\/:*?"<>|]+\.ahk$/i.test(id) || id.startsWith('.')) {
     throw new Error(`Not a valid script name: ${id}`)
   }
@@ -62,7 +63,8 @@ export async function listScripts(): Promise<ScriptList> {
         path,
         sizeBytes: info.size,
         modifiedAt: info.mtime.toISOString(),
-        description: firstComment(code)
+        description: firstComment(code),
+        version: detectVersion(code)
       }
     })
   )
@@ -73,12 +75,12 @@ export async function listScripts(): Promise<ScriptList> {
 
 /** Read one script's code. */
 export async function readScript(id: string): Promise<string> {
-  return readFile(pathForId(id), 'utf8')
+  return readFile(scriptPath(id), 'utf8')
 }
 
 /** Save code back to the script's file. Only saves files that already exist. */
 export async function saveScript(id: string, code: string): Promise<void> {
-  const path = pathForId(id)
+  const path = scriptPath(id)
   await stat(path) // throws if the file is gone
   await writeFile(path, code, 'utf8')
 }
@@ -88,7 +90,7 @@ export async function createScript(name: string): Promise<string> {
   const clean = name.trim().replace(/\.ahk$/i, '')
   if (!clean) throw new Error('Please type a name.')
   const id = `${clean}.ahk`
-  const path = pathForId(id)
+  const path = scriptPath(id)
   await mkdir(getScriptsFolder(), { recursive: true })
   try {
     await writeFile(path, NEW_SCRIPT_TEMPLATE, { encoding: 'utf8', flag: 'wx' }) // wx = fail if exists

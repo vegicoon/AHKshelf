@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Canvas |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Fresh rebuild. Step 3 done (create + edit) |
+| Status | Fresh rebuild. Step 4 done (real on/off) |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -31,17 +31,17 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-20
-- Commit/PR: `feat: create and edit scripts in a code editor` (not pushed)
-- Build step (1-9): 3
+- Commit/PR: `feat: start and stop scripts with an on/off switch` (not pushed)
+- Build step (1-9): 4
 - What changed (1-3 lines):
-  - IPC `scripts:read`, `scripts:save`, `scripts:create` (names checked: plain `name.ahk` only)
-  - Monaco editor runs offline (`src/renderer/src/monaco/`), simple AHK v1+v2 highlighting
-  - New shared `ui/Dialog`; `ui/Button` has a `primary` variant
+  - `runner.ts` (start/stop, tracks processes), `ahkExes.ts` (find exes), `detectVersion.ts` (v1/v2 rules)
+  - IPC `runner:state/start/stop` + `runner:changed` event; `Script.version` added
+  - Shared `ui/Toggle`; cards show switch, Running, errors
 - User-visible impact:
-  - Click a card to edit, Ctrl+S to save, **+ New script** to make one
+  - Flip a card's switch to really run the script
 - Known risk/regression:
-  - Files are read/written as UTF-8. An old ANSI-encoded v1 script with accents may show odd characters
-  - Renderer bundle is ~6 MB (Monaco). Fine for a desktop app
+  - On/off is not remembered after restart yet (step 6 saves it in settings.json)
+  - If a script is already running outside the app, AHK's own #SingleInstance prompt may appear
 
 ### Blockers/Questions
 
@@ -50,7 +50,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 4: real on/off (start/stop AutoHotkey)
+  - Step 5: v1/v2 badges + "?" picker (detection logic already exists)
 
 ---
 
@@ -100,7 +100,12 @@ Electron main process
 ### Running
 - v2 scripts → AutoHotkey **v2** exe
 - v1 scripts → AutoHotkey **v1** exe
-- Exe paths are set in Settings (auto-detect common install paths first)
+- Exe paths auto-detected fresh on every start/refresh (`src/main/ahkExes.ts`):
+  - v2: `Program Files\AutoHotkey\v2\AutoHotkey64.exe`
+  - v1: newest `Program Files\AutoHotkey\v1.x\AutoHotkeyU64.exe`, or old-style `AutoHotkey\AutoHotkeyU64.exe`
+  - Env `AHK_CANVAS_AHK_ROOT` overrides the search folder (testing)
+  - Settings override: later
+- Unknown version runs with v2 for now (step 5 adds the "?" picker)
 
 ### Upgrade (v1 → v2)
 - Uses the community **AHK-v2-script-converter** (github.com/mmikeww/AHK-v2-script-converter)
@@ -117,7 +122,7 @@ Each step is small and testable. Finish + commit one before the next.
 - [x] **1. Bare window** — Electron + React app opens and shows "Hello"
 - [x] **2. Script cards** — read `.ahk` files from the scripts folder, show as cards
 - [x] **3. Create + edit** — code editor (Monaco), save back to the file
-- [ ] **4. Real on/off** — start/stop AutoHotkey for a script
+- [x] **4. Real on/off** — start/stop AutoHotkey for a script
 - [ ] **5. v1/v2 badges** — detection rules above, badge on each card
 - [ ] **6. Start with Windows** — two separate switches:
   - **App:** Settings toggle "Launch AHK Canvas at Windows startup" (Electron `app.setLoginItemSettings`)
@@ -140,6 +145,7 @@ Each step is small and testable. Finish + commit one before the next.
   - `ipc.ts` — all IPC handlers in one place
   - `scripts.ts` — read/write/list `.ahk` files
   - `runner.ts` — start/stop AutoHotkey processes
+  - `ahkExes.ts` — find the v1/v2 AutoHotkey exes
   - `detectVersion.ts` — v1/v2 detection
   - `settings.ts` — load/save `settings.json`
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
@@ -147,7 +153,7 @@ Each step is small and testable. Finish + commit one before the next.
   - `App.tsx` — main page
   - `components/` — ScriptCard, ScriptEditor, NewScriptDialog (later: VersionBadge, UpgradeDiff, Settings)
   - `monaco/` — offline Monaco setup + AHK syntax colors
-  - `components/ui/` — shared Button, Dialog
+  - `components/ui/` — shared Button, Dialog, Toggle
 - `src/shared/types.ts` — types used by both sides (Script, Settings)
 
 ---
@@ -185,10 +191,12 @@ Each step is small and testable. Finish + commit one before the next.
 - Refresh button, Open scripts folder button, auto re-read on window focus
 - Click a card → Monaco code editor with AHK colors; Save button + Ctrl+S; warns on unsaved Back
 - **+ New script** → name dialog → new `.ahk` from a v2 template, opens in the editor
+- On/off switch per card starts/stops AutoHotkey with the matching exe (v1 or v2)
+- Load errors (e.g. syntax) show on the card; "v1/v2 not installed" disables the switch
+- Quitting the app stops every script it started
 
 ### Planned
 - [ ] Delete (and rename) scripts
-- [ ] Real on/off
 - [ ] v1/v2 badges
 - [ ] Launch AHK Canvas at Windows startup (app setting)
 - [ ] "Run at startup" switch on each script card
@@ -210,7 +218,9 @@ Each step is small and testable. Finish + commit one before the next.
 
 ## Common Pitfalls
 
-- Killing the app must also stop the AHK processes it started (or decide to leave them running, on purpose).
+- Decided: quitting the app stops the AHK processes it started (`before-quit` → `stopAll`).
+- Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.
+- Saving a running script doesn't reload it yet: switch it off and on.
 - A script can be edited outside the app. Re-read files on focus or watch the folder.
 - AHK v1 and v2 may both be installed. Always pick the exe by the detected version.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.

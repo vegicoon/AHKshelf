@@ -1,8 +1,13 @@
 import type { Script } from '../../../shared/types'
+import { Toggle } from './ui/Toggle'
 
 interface Props {
   script: Script
+  running: boolean
+  error?: string // last error, e.g. a syntax error or "v1 not installed"
+  missingExe?: string // set when the needed AutoHotkey version isn't installed
   onOpen: () => void
+  onToggle: (on: boolean) => void
 }
 
 function formatDate(iso: string): string {
@@ -13,23 +18,46 @@ function formatSize(bytes: number): string {
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`
 }
 
-// One script, shown as a card. Click it to edit.
-export function ScriptCard({ script, onOpen }: Props) {
+// One script, shown as a card. Click it to edit; the switch starts/stops it.
+export function ScriptCard({ script, running, error, missingExe, onOpen, onToggle }: Props) {
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-blue-400 hover:shadow"
+    <div
+      className={`flex flex-col gap-2 rounded-lg border bg-white p-4 shadow-sm transition hover:shadow ${
+        running ? 'border-green-400' : 'border-slate-200 hover:border-blue-400'
+      }`}
     >
-      <h2 className="w-full truncate font-semibold" title={script.id}>
-        {script.name}
-      </h2>
-      <p className="line-clamp-2 min-h-10 text-sm text-slate-600">
-        {script.description || <span className="italic text-slate-400">No description</span>}
-      </p>
-      <p className="mt-auto text-xs text-slate-400">
-        Edited {formatDate(script.modifiedAt)} · {formatSize(script.sizeBytes)}
-      </p>
-    </button>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="min-w-0 flex-1 truncate text-left font-semibold hover:text-blue-700"
+          title={`Edit ${script.id}`}
+        >
+          {script.name}
+        </button>
+        <Toggle
+          on={running}
+          onChange={onToggle}
+          label={running ? `Stop ${script.name}` : `Start ${script.name}`}
+          disabled={!running && !!missingExe}
+        />
+      </div>
+
+      <button type="button" onClick={onOpen} className="flex flex-1 flex-col gap-2 text-left">
+        <p className="line-clamp-2 min-h-10 text-sm text-slate-600">
+          {script.description || <span className="italic text-slate-400">No description</span>}
+        </p>
+        <p className="mt-auto text-xs text-slate-400">
+          {running ? <span className="font-medium text-green-600">Running · </span> : null}
+          Edited {formatDate(script.modifiedAt)} · {formatSize(script.sizeBytes)}
+        </p>
+      </button>
+
+      {(missingExe || error) && (
+        <p className="rounded bg-amber-50 px-2 py-1 text-xs whitespace-pre-wrap text-amber-800">
+          {missingExe ?? error}
+        </p>
+      )}
+    </div>
   )
 }

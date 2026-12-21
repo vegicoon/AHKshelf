@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { ScriptList } from '../../shared/types'
+import type { RunnerState, Script, ScriptList } from '../../shared/types'
 import { NewScriptDialog } from './components/NewScriptDialog'
 import { ScriptCard } from './components/ScriptCard'
 import { ScriptEditor } from './components/ScriptEditor'
@@ -10,10 +10,30 @@ export default function App() {
   const [error, setError] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null) // script open in the editor
   const [showNew, setShowNew] = useState(false)
+  const [runner, setRunner] = useState<RunnerState | null>(null) // what's running
+
+  // Get runner state now, then listen for changes (a script may stop or crash by itself)
+  useEffect(() => {
+    window.api.runner.state().then(setRunner)
+    return window.api.runner.onChange(setRunner)
+  }, [])
+
+  const toggleScript = async (id: string, on: boolean) => {
+    setRunner(on ? await window.api.runner.start(id) : await window.api.runner.stop(id))
+  }
+
+  // Message for a card when the AutoHotkey version it needs isn't installed
+  const missingExe = (s: Script): string | undefined => {
+    if (!runner) return undefined
+    if (s.version === 'v1' && !runner.exes.v1) return 'AutoHotkey v1 is not installed, so this v1 script can\'t run.'
+    if (s.version !== 'v1' && !runner.exes.v2) return 'AutoHotkey v2 is not installed.'
+    return undefined
+  }
 
   const refresh = useCallback(async () => {
     try {
       setList(await window.api.scripts.list())
+      setRunner(await window.api.runner.state()) // re-checks installed AHK versions too
       setError('')
     } catch (e) {
       setError(String(e))
@@ -69,7 +89,15 @@ export default function App() {
           </p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
             {list.scripts.map((s) => (
-              <ScriptCard key={s.id} script={s} onOpen={() => setEditingId(s.id)} />
+              <ScriptCard
+                key={s.id}
+                script={s}
+                running={!!runner?.running.includes(s.id)}
+                error={runner?.errors[s.id]}
+                missingExe={missingExe(s)}
+                onOpen={() => setEditingId(s.id)}
+                onToggle={(on) => toggleScript(s.id, on)}
+              />
             ))}
           </div>
         </>

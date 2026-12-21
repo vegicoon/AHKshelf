@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Api } from '../shared/types'
+import type { Api, RunnerState } from '../shared/types'
 
 // The only door between the React UI and Electron.
 // New IPC methods get added here (and in src/main/ipc.ts + src/shared/types.ts).
@@ -14,6 +14,16 @@ const api: Api = {
     save: (id, code) => ipcRenderer.invoke('scripts:save', id, code),
     create: (name) => ipcRenderer.invoke('scripts:create', name),
     openFolder: () => ipcRenderer.invoke('scripts:openFolder')
+  },
+  runner: {
+    state: () => ipcRenderer.invoke('runner:state'),
+    start: (id) => ipcRenderer.invoke('runner:start', id),
+    stop: (id) => ipcRenderer.invoke('runner:stop', id),
+    onChange: (fn) => {
+      const listener = (_e: Electron.IpcRendererEvent, state: RunnerState) => fn(state)
+      ipcRenderer.on('runner:changed', listener)
+      return () => ipcRenderer.removeListener('runner:changed', listener)
+    }
   }
 }
 
