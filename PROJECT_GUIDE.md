@@ -31,15 +31,14 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: add existing scripts by picking or dropping them` (not pushed)
-- Build step (1-10): 9.7 (added after step 10)
+- Commit/PR: `chore: release 0.1.1` (version bump for the first real update test)
+- Build step (1-10): release
 - What changed (1-3 lines):
-  - `importScripts.ts` + IPC `scripts:pickToImport` / `scripts:checkImport` / `scripts:import`; preload `pathForFile` (webUtils)
-  - Sidebar button, window drop zone (also blocks Electron opening dropped files), Rename/Skip dialog
+  - `package.json` version 0.1.0 → 0.1.1 (includes 9.7 Add existing scripts)
 - User-visible impact:
-  - Bring in scripts you already have without copying by hand
+  - Installed 0.1.0 shows "Update available: 0.1.1" once the GitHub release is published
 - Known risk/regression:
-  - None known
+  - None
 
 ### Blockers/Questions
 
