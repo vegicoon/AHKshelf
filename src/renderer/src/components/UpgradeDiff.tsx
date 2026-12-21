@@ -58,11 +58,11 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
   }
 
   const save = async () => {
-    const code = editorRef.current?.getModifiedEditor().getValue() ?? preview?.after
-    if (code === undefined) return
+    if (!preview) return
+    const code = editorRef.current?.getModifiedEditor().getValue() ?? preview.after
     setSaving(true)
     try {
-      await window.api.scripts.applyUpgrade(scriptId, code)
+      await window.api.scripts.applyUpgrade(scriptId, code, preview.before)
       onClose(true)
     } catch (e) {
       setError(String(e).replace(/^.*?Error: /, ''))

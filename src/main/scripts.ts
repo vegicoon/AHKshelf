@@ -146,9 +146,19 @@ export async function readScript(id: string): Promise<string> {
   return readText(scriptPath(id))
 }
 
-/** Save code back to the script's file. Only saves files that already exist. */
-export async function saveScript(id: string, code: string): Promise<void> {
-  await saveText(scriptPath(id), code)
+/**
+ * Save code back to the script's file. Only saves files that already exist.
+ * expected: the code as it was when it was opened. If the file is different by now (e.g. edited
+ * in Notepad), nothing is saved and this returns false. null = save anyway.
+ */
+export async function saveScript(id: string, code: string, expected: string | null): Promise<boolean> {
+  const path = scriptPath(id)
+  if (expected !== null) {
+    const now = await readText(path)
+    if (now !== expected && now !== code) return false
+  }
+  await saveText(path, code)
+  return true
 }
 
 /** Make a new script file. Returns its ID. Fails if the name is taken. */

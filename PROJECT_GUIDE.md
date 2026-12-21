@@ -31,15 +31,16 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: keep track of scripts that reload themselves`
+- Commit/PR: `fix: don't overwrite changes made in another program`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `src/main/successor.ts`: finds the new process after a script uses `Reload`
-  - `runner.ts`: follows that process, and Stop, Restart and Quit end it too
+  - Saving first checks the file is still what the editor opened; if not, it asks which version to keep
+  - With no unsaved edits, coming back to the app loads the new version
+  - Upgrade refuses to save over a file that changed in the meantime
 - User-visible impact:
-  - A script that uses `Reload` stays "on" and can be stopped
+  - Changes made in Notepad can't be wiped without asking
 - Known risk/regression:
-  - After a script ends by itself, its switch takes about a second longer to turn off
+  - None
 
 ### Blockers/Questions
 
@@ -295,7 +296,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 - `Reload` makes AutoHotkey start a new process and end the old one. `successor.ts` finds it by `/restart`, the script path and our `no-tray-icon.ahk` in the command line, so copies opened outside the app are never touched.
 - Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.
 - Edited-while-running is spotted by comparing the file's modified time to the time it was started (`runner.ts`).
-- A script can be edited outside the app. Re-read files on focus or watch the folder.
+- A script can be edited outside the app. Re-read files on focus. `saveScript` needs the code as it was opened (`expected`) and saves nothing if the file is different by now.
 - AHK v1 and v2 may both be installed. Always pick the exe by the detected version.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.
 - Packaging on Windows may need an admin terminal (code-sign tool extraction failed last time).

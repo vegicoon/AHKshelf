@@ -2,6 +2,7 @@ import Editor from '@monaco-editor/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNotify } from '../notifications'
 import { Button } from './ui/Button'
+import { Dialog } from './ui/Dialog'
 
 interface Props {
   scriptId: string
@@ -15,6 +16,7 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const dirty = code !== null && code !== savedCode.current
+  const [conflict, setConflict] = useState(false) // changed in another program too: ask which one to keep
   const { notify } = useNotify()
 
   useEffect(() => {
@@ -27,10 +29,36 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
       .catch((e) => setError(String(e)))
   }, [scriptId])
 
-  const save = useCallback(async () => {
-    if (code === null) return
+  /** Take the version that's in the file now. */
+  const loadFile = useCallback(async () => {
     try {
-      await window.api.scripts.save(scriptId, code)
+      const now = await window.api.scripts.read(scriptId)
+      if (now === savedCode.current) return
+      savedCode.current = now
+      setCode(now)
+      setStatus('Changed in another program, so the new version was loaded')
+      setError('')
+    } catch (e) {
+      setError(String(e).replace(/^.*?Error: /, ''))
+    }
+  }, [scriptId])
+
+  // Back from another program (e.g. Notepad)? Show its changes, unless there are unsaved ones here:
+  // then saving asks which version to keep.
+  useEffect(() => {
+    const onFocus = () => {
+      if (code !== null && !dirty) loadFile()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [code, dirty, loadFile])
+
+  const save = useCallback(async (overwrite = false) => {
+    if (code === null || (code === savedCode.current && !overwrite)) return
+    try {
+      const saved = await window.api.scripts.save(scriptId, code, overwrite ? null : savedCode.current)
+      setConflict(!saved)
+      if (!saved) return
       savedCode.current = code
       setStatus(`Saved at ${new Date().toLocaleTimeString()}`)
       setError('')
@@ -74,7 +102,7 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
           {dirty && <span className="ml-1 text-fuchsia-400">●</span>}
         </h1>
         <span className="text-muted mr-auto text-xs">{dirty ? 'Unsaved changes' : status}</span>
-        <Button variant="primary" onClick={save} disabled={!dirty}>
+        <Button variant="primary" onClick={() => save()} disabled={!dirty}>
           Save (Ctrl+S)
         </Button>
       </header>
@@ -99,6 +127,31 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
         )}
       </div>
       </div>
+
+      {conflict && (
+        <Dialog title="This script was changed somewhere else" onClose={() => setConflict(false)}>
+          <p className="text-sm text-slate-300">
+            Another program (like Notepad) changed <b>{scriptId}</b> while you were editing it here. Nothing is saved yet.
+            Which version do you want to keep?
+          </p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <Button onClick={() => setConflict(false)} autoFocus>
+              Go back
+            </Button>
+            <Button
+              onClick={() => {
+                setConflict(false)
+                loadFile()
+              }}
+            >
+              Keep the other one
+            </Button>
+            <Button variant="primary" onClick={() => save(true)}>
+              Keep mine
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </div>
   )
 }

@@ -11,7 +11,7 @@ const api: Api = {
   scripts: {
     list: () => ipcRenderer.invoke('scripts:list'),
     read: (id) => ipcRenderer.invoke('scripts:read', id),
-    save: (id, code) => ipcRenderer.invoke('scripts:save', id, code),
+    save: (id, code, expected) => ipcRenderer.invoke('scripts:save', id, code, expected),
     create: (name) => ipcRenderer.invoke('scripts:create', name),
     openFolder: () => ipcRenderer.invoke('scripts:openFolder'),
     pickToImport: () => ipcRenderer.invoke('scripts:pickToImport'),
@@ -22,7 +22,7 @@ const api: Api = {
     setVersion: (id, version) => ipcRenderer.invoke('scripts:setVersion', id, version),
     setRunAtStartup: (id, on) => ipcRenderer.invoke('scripts:setRunAtStartup', id, on),
     previewUpgrade: (id) => ipcRenderer.invoke('upgrade:preview', id),
-    applyUpgrade: (id, code) => ipcRenderer.invoke('upgrade:apply', id, code),
+    applyUpgrade: (id, code, before) => ipcRenderer.invoke('upgrade:apply', id, code, before),
     checkV2: (code) => ipcRenderer.invoke('upgrade:check', code),
     setUnsaved: (value) => ipcRenderer.invoke('editor:unsaved', value)
   },

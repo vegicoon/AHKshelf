@@ -15,6 +15,9 @@ import { setVersionOverride } from './settings'
 // (see its README for the pinned version). Flow: preview → user checks the diff →
 // apply (backup first). Nothing is overwritten without the user clicking Save.
 
+const CHANGED =
+  'This script was changed in another program, so nothing was saved. Press Cancel, then open the upgrade again.'
+
 function converterFolder(): string {
   return resourcePath('converter')
 }
@@ -75,8 +78,14 @@ export async function previewUpgrade(id: string): Promise<UpgradePreview> {
   }
 }
 
-/** Save the upgraded code. Backs up the v1 original to scripts\backups first. Returns the backup path. */
-export async function applyUpgrade(id: string, newCode: string): Promise<string> {
+/**
+ * Save the upgraded code. Backs up the v1 original to scripts\backups first. Returns the backup path.
+ * before: the v1 code the upgrade was made from. If the file changed since, nothing is saved.
+ */
+export async function applyUpgrade(id: string, newCode: string, before: string): Promise<string> {
+  if ((await readScript(id)) !== before) {
+    throw new Error(CHANGED)
+  }
   const backups = join(getScriptsFolder(), 'backups')
   await mkdir(backups, { recursive: true })
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
@@ -92,7 +101,7 @@ export async function applyUpgrade(id: string, newCode: string): Promise<string>
     }
   }
 
-  await saveScript(id, newCode)
+  if (!(await saveScript(id, newCode, before))) throw new Error(CHANGED)
   await setVersionOverride(id, null) // it's v2 now; drop any old "v1" pick
   return backup
 }

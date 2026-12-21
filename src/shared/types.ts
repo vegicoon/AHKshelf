@@ -78,7 +78,8 @@ export interface Api {
   scripts: {
     list: () => Promise<ScriptList> // IPC: scripts:list
     read: (id: string) => Promise<string> // IPC: scripts:read → the file's code
-    save: (id: string, code: string) => Promise<void> // IPC: scripts:save
+    // IPC: scripts:save → false (nothing saved) if the file no longer matches `expected`. null = save anyway
+    save: (id: string, code: string, expected: string | null) => Promise<boolean>
     create: (name: string) => Promise<string> // IPC: scripts:create → new script's id
     openFolder: () => Promise<void> // IPC: scripts:openFolder
     pickToImport: () => Promise<string[]> // IPC: scripts:pickToImport (file dialog, .ahk, many) → paths
@@ -89,7 +90,7 @@ export interface Api {
     setVersion: (id: string, version: 'v1' | 'v2' | null) => Promise<void> // IPC: scripts:setVersion (null = back to auto)
     setRunAtStartup: (id: string, on: boolean) => Promise<void> // IPC: scripts:setRunAtStartup
     previewUpgrade: (id: string) => Promise<UpgradePreview> // IPC: upgrade:preview (saves nothing)
-    applyUpgrade: (id: string, code: string) => Promise<string> // IPC: upgrade:apply → backup file path
+    applyUpgrade: (id: string, code: string, before: string) => Promise<string> // IPC: upgrade:apply → backup file path
     checkV2: (code: string) => Promise<V2Check> // IPC: upgrade:check (loads the code with v2, runs nothing)
     setUnsaved: (value: boolean) => Promise<void> // IPC: editor:unsaved (quit and update wait for it)
   }

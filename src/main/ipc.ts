@@ -14,9 +14,10 @@ import { applyUpgrade, previewUpgrade } from './upgrade'
 export function registerIpc(): void {
   ipcMain.handle('scripts:list', () => listScripts())
   ipcMain.handle('scripts:read', (_e, id: string) => readScript(id))
-  ipcMain.handle('scripts:save', async (_e, id: string, code: string) => {
-    await saveScript(id, code)
+  ipcMain.handle('scripts:save', async (_e, id: string, code: string, expected: string | null) => {
+    const saved = await saveScript(id, code, expected)
     runnerChanged() // a running script may now be "edited"
+    return saved
   })
   ipcMain.handle('scripts:create', (_e, name: string) => createScript(name))
 
@@ -63,8 +64,8 @@ export function registerIpc(): void {
 
   ipcMain.handle('upgrade:preview', (_e, id: string) => previewUpgrade(id))
   ipcMain.handle('upgrade:check', (_e, code: string) => checkV2Code(String(code), getScriptsFolder()))
-  ipcMain.handle('upgrade:apply', async (_e, id: string, code: string) => {
-    const backup = await applyUpgrade(id, code)
+  ipcMain.handle('upgrade:apply', async (_e, id: string, code: string, before: string) => {
+    const backup = await applyUpgrade(id, code, before)
     runnerChanged() // a running script may now be "edited"
     return backup
   })
