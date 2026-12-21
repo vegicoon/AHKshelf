@@ -31,13 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: v1/v2 guess ignores comments and quoted text`
+- Commit/PR: `fix: v2 check finds the files a script includes`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `detectVersion.ts`: comments, quoted text and hotstring text no longer count
-  - `#Requires AutoHotkey >=2.0` (and `<2.0` etc.) is understood
+  - `checkV2.ts`: temp check files sit in the scripts folder (`.ahk-shelf-*.tmp`, removed after), so `#Include` and `A_ScriptDir` work like when the script runs
 - User-visible impact:
-  - Fewer wrong v1/v2 badges
+  - The upgrade screen no longer shows a false "cannot be opened" error for scripts with an `#Include`
 - Known risk/regression:
   - None
 

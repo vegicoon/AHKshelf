@@ -22,7 +22,7 @@ export async function isValidV2(path: string): Promise<boolean | null> {
   }
   if (cache.has(key)) return cache.get(key)!
 
-  const raw = await validateFile(path, 'Off', undefined, 5000)
+  const raw = await validateFile(path, 'Off', 5000)
   const result = !raw || raw.exitCode === null ? null : raw.exitCode === 0
 
   cache.set(key, result)

@@ -1,8 +1,7 @@
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import type { V2Check, V2Problem } from '../shared/types'
 import { findAhkExes } from './ahkExes'
 
@@ -10,7 +9,8 @@ import { findAhkExes } from './ahkExes'
 // A small wrapper file sets "#Warn All, StdOut" (or Off) and then #Includes the script:
 //  - warnings go to stdout instead of popping a dialog (a dialog would hang /Validate)
 //  - errors go to stderr (/ErrorStdOut)
-//  - "#Include <folder>" first, so the script's own relative #Includes still resolve
+//  - the temp files sit in the script's own folder, so its #Includes and A_ScriptDir work like when it runs
+//    (they end in .tmp, so they never show up as scripts)
 // Messages look like: C:\path\file.ahk (4) : ==> Warning: This line will never execute...
 
 export interface RawCheck {
@@ -21,22 +21,23 @@ export interface RawCheck {
 
 /**
  * Run /Validate on a file through the wrapper. warn: StdOut = report warnings, Off = ignore them.
- * includeDir: where the script's relative #Includes are looked up (normally its own folder).
  */
 export async function validateFile(
   path: string,
   warn: 'StdOut' | 'Off',
-  includeDir = dirname(path),
   timeoutMs = 10_000
 ): Promise<RawCheck | null> {
   const exe = findAhkExes().v2
   if (!exe) return null
 
-  const wrapper = join(tmpdir(), `ahk-shelf-check-${randomUUID()}.ahk`)
-  await writeFile(wrapper, `#Warn All, ${warn}\n#Include ${includeDir}\n#Include "${path}"\n`, 'utf8')
+  const folder = dirname(path)
+  const wrapper = join(folder, `.ahk-shelf-check-${randomUUID()}.tmp`)
+  // Only the file name (same folder). " ;" would start a comment even inside quotes, so escape it
+  const name = basename(path).replace(/;/g, '`;')
+  await writeFile(wrapper, `#Warn All, ${warn}\n#Include "${name}"\n`, 'utf8')
   try {
     return await new Promise<RawCheck>((resolve) => {
-      const child = spawn(exe, ['/Validate', '/ErrorStdOut', wrapper], { windowsHide: true })
+      const child = spawn(exe, ['/Validate', '/ErrorStdOut', wrapper], { windowsHide: true, cwd: folder })
       let stdout = ''
       let stderr = ''
       child.stdout?.on('data', (d) => (stdout += d.toString()))
@@ -79,16 +80,16 @@ function parseProblems(text: string, kind: V2Problem['kind'], file: string): V2P
 }
 
 /**
- * Check v2 code that isn't saved yet. It goes in a temp file (same line numbers as the editor),
- * and its #Includes are looked up in `folder`, like the real script's.
+ * Check v2 code that isn't saved yet. It goes in a temp file in `folder` (the scripts folder),
+ * with the same line numbers as the editor.
  */
 export async function checkV2Code(code: string, folder: string): Promise<V2Check> {
   if (!findAhkExes().v2) return { ran: false, problems: [] }
 
-  const file = join(tmpdir(), `ahk-shelf-code-${randomUUID()}.ahk`)
+  const file = join(folder, `.ahk-shelf-code-${randomUUID()}.tmp`)
   await writeFile(file, code, 'utf8')
   try {
-    const raw = await validateFile(file, 'StdOut', folder)
+    const raw = await validateFile(file, 'StdOut')
     if (!raw || raw.exitCode === null) {
       return { ran: false, problems: [{ kind: 'error', line: null, message: 'The AutoHotkey v2 check took too long.' }] }
     }
