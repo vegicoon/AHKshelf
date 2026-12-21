@@ -31,15 +31,15 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: delete a script with a confirm pop-up` (not pushed; 2 step-8 commits also unpushed)
+- Commit/PR: `fix: warn when a v2 script looks like v1 code` (not pushed; 3 earlier commits also unpushed)
 - Build step (1-9): extra (between 8 and 9)
 - What changed (1-3 lines):
-  - IPC `scripts:delete`: stop if running → `shell.trashItem` (Recycle Bin) → `removeScriptSettings`
-  - ScriptCard **Delete…** button; App confirm Dialog; Button `danger` variant
+  - `detectVersion.ts`: `guessFromSyntax()` split out; `scripts.ts` adds `versionWarning` (rule 7)
+  - ScriptCard shows the warning
 - User-visible impact:
-  - Scripts can be deleted from the app; they can be restored from the Recycle Bin
+  - v1 code under a `#Requires AutoHotkey v2` line no longer quietly shows as v2
 - Known risk/regression:
-  - None known. Never hard-delete: always Recycle Bin
+  - None known
   - Step 9 must ship `resources/converter` as extraResources
 
 ### Blockers/Questions
@@ -99,6 +99,7 @@ Electron main process
    - Tested: /Validate runs no code and grabs no hotkeys
 5. No v2 installed (so no check) → mark **"?"** and let the user pick (switch is disabled until they do)
 6. The user's pick (badge dropdown) always wins; saved as `versionOverride` in `settings.json`
+7. Safety check: `#Requires v2` but the syntax looks v1 **and** v2 `/Validate` fails → card shows a warning (`versionWarning`). Common cause: v1 code pasted under the New script template's `#Requires` line
 
 ### Running
 - v2 scripts → AutoHotkey **v2** exe

@@ -5,8 +5,12 @@ export function detectVersion(code: string): AhkVersion {
   // 1 + 2: an explicit #Requires line wins
   const req = code.match(/^\s*#Requires\s+AutoHotkey\s+v?(\d)/im)
   if (req) return req[1] === '2' ? 'v2' : req[1] === '1' ? 'v1' : 'unknown'
+  return guessFromSyntax(code)
+}
 
-  // 3: guess from syntax. Comments are removed first so they don't count.
+/** 3 + 4: guess from syntax only (ignores #Requires). */
+export function guessFromSyntax(code: string): AhkVersion {
+  // Comments are removed first so they don't count.
   const lines = code
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .split(/\r?\n/)

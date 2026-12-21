@@ -110,6 +110,10 @@ export function ScriptCard({
         </div>
       )}
 
+      {script.versionWarning && (
+        <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">⚠ {script.versionWarning}</p>
+      )}
+
       {(blocked || error) && (
         <p className="rounded bg-amber-50 px-2 py-1 text-xs whitespace-pre-wrap text-amber-800">
           {blocked ?? error}

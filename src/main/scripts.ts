@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { AhkVersion, Script, ScriptList, Settings } from '../shared/types'
-import { detectVersion } from './detectVersion'
+import { detectVersion, guessFromSyntax } from './detectVersion'
 import { loadSettings } from './settings'
 import { isValidV2 } from './validateV2'
 
@@ -93,7 +93,21 @@ async function versionInfo(id: string, path: string, code: string, settings: Set
       checkedByAhk = true
     }
   }
-  return { detectedVersion, versionOverride, checkedByAhk, version: (versionOverride ?? detectedVersion) as AhkVersion }
+  // The top line says v2 (e.g. left over from the New script template) but the code looks like v1:
+  // ask AutoHotkey v2 to load it. If it can't, say so on the card instead of quietly trusting the line.
+  let versionWarning: string | undefined
+  if (detectedVersion === 'v2' && !versionOverride && guessFromSyntax(code) === 'v1' && (await isValidV2(path)) === false) {
+    versionWarning =
+      'The top line says v2, but this looks like v1 code and AutoHotkey v2 can\'t load it. ' +
+      'If it is v1, change the first line to "#Requires AutoHotkey v1.1" (or delete it).'
+  }
+  return {
+    detectedVersion,
+    versionOverride,
+    checkedByAhk,
+    versionWarning,
+    version: (versionOverride ?? detectedVersion) as AhkVersion
+  }
 }
 
 /** Version to run a script with (reads its code + settings fresh). */

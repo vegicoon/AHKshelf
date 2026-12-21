@@ -25,6 +25,7 @@ export interface Script {
   detectedVersion: AhkVersion // what detectVersion.ts guessed from the code
   versionOverride?: 'v1' | 'v2' // set when the user picked on the badge
   checkedByAhk: boolean // rules couldn't tell, so AutoHotkey v2 checked the code (without running it)
+  versionWarning?: string // e.g. the top line says v2 but the code looks like v1
   runAtStartup: boolean // started automatically when AHK Canvas opens
 }
 
