@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: remember window size and position`
+- Commit/PR: `feat: keep only the 10 newest upgrade backups`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `src/main/windowState.ts`: saves size, place and maximized to `window.json`
+  - `upgrade.ts`: after an upgrade, older backups of that script go to the Recycle Bin
 - User-visible impact:
-  - The window opens where you left it; in the middle if that screen is gone
+  - Backups no longer pile up; removed ones can still be restored from the Recycle Bin
 - Known risk/regression:
   - None
 
@@ -116,7 +116,7 @@ Electron main process
 - `src/main/upgrade.ts`: preview in a temp file (nothing saved) → apply = backup + save + clear any v1 pick; adds `#Requires AutoHotkey v2.0` if missing
 - Flow: convert → show **before/after diff** → user clicks Save or Cancel
 - Never overwrite without the user confirming
-- Keep a backup copy of the v1 file: `scripts\backups\<name>.v1-backup-<date-time>.ahk`
+- Keep a backup copy of the v1 file: `scripts\backups\<name>.v1-backup-<date-time>.ahk` (10 newest per script; older ones go to the Recycle Bin)
 
 ---
 
