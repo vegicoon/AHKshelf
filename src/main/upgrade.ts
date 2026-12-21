@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
-import { copyFile, mkdir, readFile, rm } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { UpgradePreview } from '../shared/types'
@@ -28,12 +29,16 @@ export async function previewUpgrade(id: string): Promise<UpgradePreview> {
   if (!exe) throw new Error('AutoHotkey v2 is needed to run the converter, and it is not installed.')
 
   const before = await readScript(id)
-  const out = join(tmpdir(), `ahk-shelf-upgrade-${Date.now()}.ahk`)
+  const temp = join(tmpdir(), `ahk-shelf-upgrade-${randomUUID()}`)
+  const input = `${temp}-v1.ahk`
+  const out = `${temp}-v2.ahk`
   const cli = join(converterFolder(), 'convert-cli.ahk')
 
-  const stderr = await new Promise<string>((resolve, reject) => {
+  // Give the converter a UTF-8 copy with a BOM, so letters like é survive whatever the script's encoding
+  await writeFile(input, `\uFEFF${before}`, 'utf8')
+  const convert = new Promise<string>((resolve, reject) => {
     // cwd = converter folder: it reads its Converter.ini from there (shipped, so it never needs to write)
-    const child = spawn(exe, ['/ErrorStdOut', cli, scriptPath(id), out], { windowsHide: true, cwd: converterFolder() })
+    const child = spawn(exe, ['/ErrorStdOut', cli, input, out], { windowsHide: true, cwd: converterFolder() })
     let err = ''
     child.stderr?.on('data', (d) => (err += d.toString()))
     child.stdout?.resume()
@@ -53,6 +58,7 @@ export async function previewUpgrade(id: string): Promise<UpgradePreview> {
   })
 
   try {
+    const stderr = await convert
     let after = await readFile(out, 'utf8')
     after = after.replace(/^﻿/, '') // converter writes a BOM; keep it out of the editor
     // Keep the file's line endings the same as before
@@ -63,6 +69,7 @@ export async function previewUpgrade(id: string): Promise<UpgradePreview> {
     const check = await checkV2Code(cleaned.code, folder)
     return { before, after: cleaned.code, notes: stderr.trim(), removedReturns: cleaned.removed, check }
   } finally {
+    await rm(input, { force: true })
     await rm(out, { force: true })
   }
 }

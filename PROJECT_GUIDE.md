@@ -31,14 +31,14 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `chore: release 0.2.1`
-- Build step (1-10): release
+- Commit/PR: `fix: keep special letters and never half-write a script`
+- Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `package.json` version 0.2.0 → 0.2.1
-  - Installer is now a short wizard with a "where to install" page (`build/installer.nsh`, `oneClick: false`)
-  - Default is still `%LOCALAPPDATA%\Programs\ahk-shelf`
+  - New `src/main/textFiles.ts`: works out a script's encoding, and saves through a temp file + rename
+  - Upgrade gives the converter a UTF-8 copy, so older-encoded scripts convert correctly
 - User-visible impact:
-  - Pick any folder; moving an install copies the scripts along. Auto-update still runs without questions
+  - Opening, saving or upgrading an old script keeps letters like é, ü and “
+  - A crash during save can't leave an empty or half-written script
 - Known risk/regression:
   - None
 
@@ -189,6 +189,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
   - `tray.ts` — tray icon + menu
   - `ipc.ts` — all IPC handlers in one place
   - `scripts.ts` — read/write/list `.ahk` files
+  - `textFiles.ts` — read any encoding, save safely (temp file + rename). Scripts and settings go through here
   - `runner.ts` — start/stop AutoHotkey processes
   - `ahkExes.ts` — find the v1/v2 AutoHotkey exes
   - `detectVersion.ts` — v1/v2 detection
@@ -286,6 +287,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 - Building an installer into a very long output path made makensis fail; build into `dist/` (git-ignored).
 
 - Decided: quitting the app (tray **Quit**, or Windows shutdown) stops the AHK processes it started (`before-quit` → `stopAll`). Closing the window does NOT quit.
+- Script encodings: older scripts may be ANSI or UTF-16. Always read with `readText` and save with `saveText` (`textFiles.ts`), never `readFile(…, 'utf8')`. Saving keeps UTF-16; the rest becomes UTF-8, with a BOM if the code has letters like é (AHK v1 needs the BOM).
 - Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.
 - Edited-while-running is spotted by comparing the file's modified time to the time it was started (`runner.ts`).
 - A script can be edited outside the app. Re-read files on focus or watch the folder.

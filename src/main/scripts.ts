@@ -1,9 +1,10 @@
 import { app } from 'electron'
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { AhkVersion, Script, ScriptList, Settings } from '../shared/types'
 import { detectVersion, guessFromSyntax } from './detectVersion'
 import { loadSettings } from './settings'
+import { readText, saveText } from './textFiles'
 import { isValidV2 } from './validateV2'
 
 /**
@@ -59,7 +60,7 @@ export async function listScripts(): Promise<ScriptList> {
   const scripts: Script[] = await Promise.all(
     files.map(async (f) => {
       const path = join(folder, f.name)
-      const [info, code] = await Promise.all([stat(path), readFile(path, 'utf8')])
+      const [info, code] = await Promise.all([stat(path), readText(path)])
       return {
         id: f.name,
         name: f.name.replace(/\.ahk$/i, ''),
@@ -117,14 +118,12 @@ export async function runVersion(id: string): Promise<AhkVersion> {
 
 /** Read one script's code. */
 export async function readScript(id: string): Promise<string> {
-  return readFile(scriptPath(id), 'utf8')
+  return readText(scriptPath(id))
 }
 
 /** Save code back to the script's file. Only saves files that already exist. */
 export async function saveScript(id: string, code: string): Promise<void> {
-  const path = scriptPath(id)
-  await stat(path) // throws if the file is gone
-  await writeFile(path, code, 'utf8')
+  await saveText(scriptPath(id), code)
 }
 
 /** Make a new script file. Returns its ID. Fails if the name is taken. */
