@@ -31,12 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: keep looking for updates while the app is open`
+- Commit/PR: `fix: show a message instead of a blank window after a crash`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `updater.ts` checks at start and every 6 hours after that
+  - New `ErrorScreen.tsx` around the whole page: message + Load again button
+  - If the page's process crashes, the window loads again by itself
 - User-visible impact:
-  - An app that sits in the tray for weeks still hears about updates
+  - No more blank window; running scripts aren't touched
 - Known risk/regression:
   - None
 
@@ -206,7 +207,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
 - `src/renderer/` — React UI
   - `App.tsx` — main page
-  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog, VersionBadge, SettingsDialog, UpgradeDiff
+  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog, VersionBadge, SettingsDialog, UpgradeDiff, ErrorScreen (shown when a screen crashes)
   - `monaco/` — offline Monaco setup + AHK syntax colors
   - `components/ui/` — shared Button, Dialog, Toggle
 - `src/shared/types.ts` — types used by both sides (Script, Settings)

@@ -81,6 +81,17 @@ function createWindow(): BrowserWindow {
     tellHiddenToTray(w)
   })
 
+  // The page's own process crashed: load it again instead of leaving a blank window.
+  // At most once per 10 seconds, so a page that keeps crashing can't loop.
+  let lastCrash = 0
+  w.webContents.on('render-process-gone', (_e, details) => {
+    if (quitting || details.reason === 'clean-exit') return
+    setUnsaved(false) // the editor is gone; its code was kept as a draft
+    const again = Date.now() - lastCrash > 10_000
+    lastCrash = Date.now()
+    if (again) setTimeout(() => w.reload(), 500)
+  })
+
   // In dev, load the Vite server (hot reload). In a build, load the built file.
   if (process.env['ELECTRON_RENDERER_URL']) {
     w.loadURL(process.env['ELECTRON_RENDERER_URL'])
