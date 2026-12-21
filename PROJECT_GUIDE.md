@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: quit quickly with many reloading scripts`
+- Commit/PR: `chore: release 0.2.3`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - Quit looks for reloaded copies of all scripts in one go instead of one by one
+  - Version 0.2.3: all fixes since 0.2.2 (reload tracking, outside edits, kept unsaved code, and the smaller ones)
 - User-visible impact:
-  - Quit takes about 2 seconds at most with 8 such scripts, instead of over 8
+  - New installer `dist\AHK-Shelf-Setup-0.2.3.exe`
 - Known risk/regression:
   - None
 

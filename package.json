@@ -1,6 +1,6 @@
 {
   "name": "ahk-shelf",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "One clean Windows app to hold, run and manage your AutoHotkey scripts",
   "main": "./out/main/index.js",
