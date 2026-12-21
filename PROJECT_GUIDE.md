@@ -12,11 +12,11 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Canvas |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Fresh rebuild. Step 1 done (bare window) |
+| Status | Fresh rebuild. Step 2 done (script cards) |
 | Platform | Windows desktop (Electron) |
-| UI | React + TypeScript + Vite (Tailwind added later) |
+| UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
-| Script storage | Real `.ahk` files in a scripts folder |
+| Script storage | Real `.ahk` files in `Documents\AHK Canvas\scripts` (env `AHK_CANVAS_SCRIPTS` overrides, for testing) |
 | AHK versions | v1 and v2 (both supported, both labeled) |
 | Package manager | npm |
 | Dev command | `npm run dev` |
@@ -31,24 +31,24 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-20
-- Commit/PR: `feat: bare Electron + React + TypeScript window` (not pushed)
-- Build step (1-9): 1
+- Commit/PR: `feat: show scripts as cards` (not pushed)
+- Build step (1-9): 2
 - What changed (1-3 lines):
-  - New electron-vite project: `src/main`, `src/preload`, `src/renderer`, `src/shared`
-  - Preload exposes `window.api` (only app versions for now)
+  - `src/main/scripts.ts` lists `.ahk` files; `ipc.ts` adds `scripts:list` + `scripts:openFolder`
+  - UI: `ScriptCard`, shared `ui/Button`, Tailwind set up
 - User-visible impact:
-  - `npm run dev` opens an "AHK Canvas" window that says Hello
+  - Cards for every `.ahk` in the scripts folder; empty state shows the folder path
 - Known risk/regression:
-  - None yet. `ipc.ts` not created until the first real channel (step 2)
+  - Only top-level files are read (no subfolders yet)
 
 ### Blockers/Questions
 
 - Blocker:
   - None
 - Question:
-  - None
+  - Is `Documents\AHK Canvas\scripts` the right default folder? (Settings can change it later)
 - Needed from next LLM/human:
-  - Step 2: script cards from the scripts folder
+  - Step 3: create + edit with Monaco
 
 ---
 
@@ -113,7 +113,7 @@ Electron main process
 Each step is small and testable. Finish + commit one before the next.
 
 - [x] **1. Bare window** — Electron + React app opens and shows "Hello"
-- [ ] **2. Script cards** — read `.ahk` files from the scripts folder, show as cards
+- [x] **2. Script cards** — read `.ahk` files from the scripts folder, show as cards
 - [ ] **3. Create + edit** — code editor (Monaco), save back to the file
 - [ ] **4. Real on/off** — start/stop AutoHotkey for a script
 - [ ] **5. v1/v2 badges** — detection rules above, badge on each card
@@ -173,9 +173,10 @@ Each step is small and testable. Finish + commit one before the next.
 
 ### Working Now
 - App window opens with `npm run dev`
+- Script cards: name, first `;` comment as description, last edited, size
+- Refresh button, Open scripts folder button, auto re-read on window focus
 
 ### Planned
-- [ ] Script cards
 - [ ] Create / edit / delete
 - [ ] Real on/off
 - [ ] v1/v2 badges

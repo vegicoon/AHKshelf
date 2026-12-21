@@ -1,4 +1,4 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import type { Api } from '../shared/types'
 
 // The only door between the React UI and Electron.
@@ -7,6 +7,10 @@ const api: Api = {
   versions: {
     electron: process.versions.electron,
     node: process.versions.node
+  },
+  scripts: {
+    list: () => ipcRenderer.invoke('scripts:list'),
+    openFolder: () => ipcRenderer.invoke('scripts:openFolder')
   }
 }
 
