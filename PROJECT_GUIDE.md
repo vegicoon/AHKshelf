@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: keep only the 10 newest upgrade backups`
+- Commit/PR: `fix: uninstall removes the start with Windows entry`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `upgrade.ts`: after an upgrade, older backups of that script go to the Recycle Bin
+  - `build/installer.nsh`: a real uninstall removes our startup entry; updates and reinstalls keep it
 - User-visible impact:
-  - Backups no longer pile up; removed ones can still be restored from the Recycle Bin
+  - Nothing is left in the Windows startup list after uninstalling
 - Known risk/regression:
   - None
 
@@ -151,7 +151,7 @@ Each step is small and testable. Finish + commit one before the next.
   - `build/installer.nsh` (`customRemoveFiles`): uninstall **and update** keep `<install>\scripts` (default would delete the whole folder)
   - "Where to install" page (own page in `build/installer.nsh`): makes an `ahk-shelf` folder inside the picked one; refuses folders with other files in them or without write access; installing to a new place copies `scripts` (originals stay) and fixes the Start-with-Windows entry
   - `extraResources`: `converter/`, `no-tray-icon.ahk`; `files` includes `resources/icon.png`
-  - Start-with-Windows entry points at the installed exe (`"…\AHK Shelf.exe" --hidden`)
+  - Start-with-Windows entry points at the installed exe (`"…\AHK Shelf.exe" --hidden`); a real uninstall removes it, an update keeps it
   - AutoHotkey missing → error notice once per launch with **Open autohotkey.com** (main page only) + sidebar link
   - `src/main/updater.ts` (electron-updater, GitHub Releases): checks 5 s after start and every 6 hours (installed only) → 🔔 "Update available" + **Download and restart** → silent install, reopens
   - Tested end to end: install, scripts next to exe, Run entry, real update 0.1.0 → 0.1.1 (local test server), uninstall keeps scripts

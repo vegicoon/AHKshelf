@@ -50,6 +50,20 @@
       MessageBox MB_OK|MB_ICONEXCLAMATION "Your scripts are safe, but couldn't be moved back. You'll find them here:$\r$\n$INSTDIR.scripts-keep$\r$\n$\r$\nCopy them into:$\r$\n$INSTDIR\scripts" /SD IDOK
     ${endif}
   ${endif}
+
+  !insertmacro removeStartupEntry
+!macroend
+
+; Real uninstall (not an update or reinstall): also take out the "start with Windows" entry,
+; but only if it's ours, not one from a copy in another folder.
+!macro removeStartupEntry
+  ${ifNot} ${isUpdated}
+    ReadRegStr $R0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "electron.app.${PRODUCT_NAME}"
+    ${if} $R0 == '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --hidden'
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "electron.app.${PRODUCT_NAME}"
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "electron.app.${PRODUCT_NAME}"
+    ${endif}
+  ${endif}
 !macroend
 
 ; ---- "Where to install" page ----
