@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { errorText } from '../errorText'
 import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
 
@@ -17,8 +18,7 @@ export function NewScriptDialog({ onCreated, onCancel }: Props) {
     try {
       onCreated(await window.api.scripts.create(name))
     } catch (err) {
-      // Electron wraps errors from the main process; show just our message
-      setError(String(err).replace(/^.*Error: /, ''))
+      setError(errorText(err))
     }
   }
 

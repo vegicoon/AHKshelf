@@ -1,5 +1,6 @@
 import Editor from '@monaco-editor/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { errorText } from '../errorText'
 import { useNotify } from '../notifications'
 import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
@@ -34,7 +35,7 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
         setCode(now)
       }
     }
-    open().catch((e) => setError(String(e)))
+    open().catch((e) => setError(errorText(e)))
   }, [scriptId])
 
   /** Take the version that's in the file now. */
@@ -48,7 +49,7 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
       setStatus('Changed in another program, so the new version was loaded')
       setError('')
     } catch (e) {
-      setError(String(e).replace(/^.*?Error: /, ''))
+      setError(errorText(e))
     }
   }, [scriptId])
 
@@ -74,8 +75,8 @@ export function ScriptEditor({ scriptId, onClose }: Props) {
       setError('')
       notify('success', `Saved ${scriptId}`)
     } catch (e) {
-      setError(String(e))
-      notify('error', `Couldn't save ${scriptId}: ${String(e).replace(/^.*?Error: /, '')}`)
+      setError(errorText(e))
+      notify('error', `Couldn't save ${scriptId}: ${errorText(e)}`)
     }
   }, [code, scriptId, notify])
 

@@ -2,6 +2,7 @@ import { DiffEditor } from '@monaco-editor/react'
 import type * as Monaco from 'monaco-editor/editor/editor.api'
 import { useEffect, useRef, useState } from 'react'
 import type { UpgradePreview, V2Check } from '../../../shared/types'
+import { errorText } from '../errorText'
 import { Button } from './ui/Button'
 
 interface Props {
@@ -27,7 +28,7 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
         setPreview(p)
         setCheck(p.check)
       })
-      .catch((e) => setError(String(e).replace(/^.*?Error: /, '')))
+      .catch((e) => setError(errorText(e)))
     return () => {
       clearTimeout(checkTimer.current)
       window.api.scripts.setUnsaved(false)
@@ -65,7 +66,7 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
       await window.api.scripts.applyUpgrade(scriptId, code, preview.before)
       onClose(true)
     } catch (e) {
-      setError(String(e).replace(/^.*?Error: /, ''))
+      setError(errorText(e))
       setSaving(false)
     }
   }

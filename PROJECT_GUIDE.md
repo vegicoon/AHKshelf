@@ -31,13 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: say when an action didn't work`
+- Commit/PR: `fix: plain error messages without technical wrapping`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `App.tsx`: every button goes through `attempt()`, which shows an error notice if it fails
-  - Settings shows a message if Windows refuses the startup switch; "Open scripts folder" reports failure
+  - New `errorText.ts`: takes Electron's "Error invoking remote method" off error messages, used everywhere
 - User-visible impact:
-  - No more clicks where nothing happens and nothing is said
+  - Error notices read like normal sentences
 - Known risk/regression:
   - None
 
@@ -179,6 +178,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - `electron-builder.yml` — installer settings (NSIS, per-user, publish to GitHub)
 - `build/installer.nsh` — "where to install" page + uninstall/update keeps the scripts folder
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
+  - `errorText.ts` — turns a caught error into plain text for the user
   - `notifications.tsx` — notify() + toasts + bell (all notices go through here)
 - `resources/icon.png` — app + tray icon
 - `resources/converter/` — bundled v1 → v2 converter (pinned, Unlicense)

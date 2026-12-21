@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ImportCheck, RunnerState, Script, ScriptList, UpdateState } from '../../shared/types'
+import { errorText } from './errorText'
 import { NewScriptDialog } from './components/NewScriptDialog'
 import { ScriptCard } from './components/ScriptCard'
 import { ScriptEditor } from './components/ScriptEditor'
@@ -32,7 +33,7 @@ export default function App() {
       try {
         await action()
       } catch (e) {
-        notify('error', `${failed}: ${String(e).replace(/^.*?Error: /, '')}`)
+        notify('error', `${failed}: ${errorText(e)}`)
       }
     },
     [notify]
@@ -160,7 +161,7 @@ export default function App() {
       setError('')
       return l
     } catch (e) {
-      setError(String(e))
+      setError(errorText(e))
       return null
     }
   }, [])
@@ -192,7 +193,7 @@ export default function App() {
       if (r.skipped.length) lines.push(`Skipped: ${r.skipped.join(', ')}`)
       notify(n ? 'success' : 'info', lines.join('\n'))
     } catch (e) {
-      notify('error', `Couldn't add the scripts: ${String(e).replace(/^.*?Error: /, '')}`)
+      notify('error', `Couldn't add the scripts: ${errorText(e)}`)
     }
     refresh()
   }
@@ -242,7 +243,7 @@ export default function App() {
       await window.api.scripts.delete(deletingId)
       notify('success', `${deletingId} was moved to the Recycle Bin.`)
     } catch (e) {
-      notify('error', `Couldn't delete ${deletingId}: ${String(e).replace(/^.*?Error: /, '')}`)
+      notify('error', `Couldn't delete ${deletingId}: ${errorText(e)}`)
     } finally {
       setDeleteBusy(false)
       setDeletingId(null)
