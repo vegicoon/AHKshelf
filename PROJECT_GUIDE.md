@@ -21,7 +21,7 @@ Style rule: short bullets. No walls of text.
 | Package manager | npm |
 | Dev command | `npm run dev` |
 | Build tool | electron-vite (builds main, preload, renderer) |
-| Build command | `npm run build` → `out/` (package: `npm run package`, step 9) |
+| Build command | `npm run build` → `out/` (package: `npm run package`, step 10) |
 | Typecheck | `npm run typecheck` |
 | Node | 20.19+ or 22.12+ (Vite 8 needs it) |
 | Branch | `rebuild` on github.com/vegicoon/ahkCanvas |
@@ -31,7 +31,7 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: warn when a v2 script looks like v1 code` (not pushed; 3 earlier commits also unpushed)
+- Commit/PR: `docs: renumber plan, add step 9 for QoL` (pushed with the step 8 commits)
 - Build step (1-9): extra (between 8 and 9)
 - What changed (1-3 lines):
   - `detectVersion.ts`: `guessFromSyntax()` split out; `scripts.ts` adds `versionWarning` (rule 7)
@@ -40,7 +40,7 @@ Style rule: short bullets. No walls of text.
   - v1 code under a `#Requires AutoHotkey v2` line no longer quietly shows as v2
 - Known risk/regression:
   - None known
-  - Step 9 must ship `resources/converter` as extraResources
+  - Step 10 (packaging) must ship `resources/converter` as extraResources
 
 ### Blockers/Questions
 
@@ -49,7 +49,8 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 9: package with electron-builder (include converter + icon; maybe admin terminal)
+  - Step 9: QoL + extra features (ask the user for the list)
+  - Step 10: package with electron-builder (include converter + icon; maybe admin terminal)
 
 ---
 
@@ -138,7 +139,9 @@ Each step is small and testable. Finish + commit one before the next.
   - "Run at startup" scripts start every time the app opens (by hand or at login). This is also how on/off is "remembered"
 - [x] **7. System tray** — close hides to tray; tray menu to show/quit
 - [x] **8. v1 → v2 upgrade** — converter + before/after diff
-- [ ] **9. Package it** — Windows installer
+  - Extras done with it: v2 check before saving (removes unreachable `return`s), Delete button (confirm → Recycle Bin), warning when a v2 line sits on v1 code
+- [ ] **9. QoL + extra features** — list to be decided with the user
+- [ ] **10. Package it** — Windows installer
 
 ---
 

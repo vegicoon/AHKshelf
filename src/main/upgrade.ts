@@ -14,7 +14,7 @@ import { setVersionOverride } from './settings'
 // apply (backup first). Nothing is overwritten without the user clicking Save.
 
 function converterFolder(): string {
-  // Packaged app: step 9 must copy resources/converter next to the app (extraResources)
+  // Packaged app: step 10 (packaging) must copy resources/converter next to the app (extraResources)
   return app.isPackaged ? join(process.resourcesPath, 'converter') : join(app.getAppPath(), 'resources', 'converter')
 }
 
