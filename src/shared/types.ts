@@ -66,6 +66,7 @@ export interface AhkExes {
 export interface RunnerState {
   running: string[] // script IDs that are on
   edited: string[] // running scripts whose file changed since they started (restart to apply)
+  missing: string[] // running scripts whose file was renamed, moved or deleted outside the app
   errors: Record<string, string> // script ID → last error message
   exes: AhkExes
 }

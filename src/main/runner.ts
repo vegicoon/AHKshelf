@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { statSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { AhkVersion, RunnerState } from '../shared/types'
 import { findAhkExes } from './ahkExes'
@@ -60,6 +60,7 @@ export function getRunnerState(): RunnerState {
     running: [...running.keys()],
     // Running, but the file changed since it started → needs a restart
     edited: [...running].filter(([id, r]) => ![0, r.fileTime].includes(fileTime(id))).map(([id]) => id),
+    missing: [...running.keys()].filter((id) => !existsSync(scriptPath(id))),
     errors: Object.fromEntries(errors),
     exes: findAhkExes()
   }

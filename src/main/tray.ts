@@ -20,7 +20,7 @@ export function createTray(showWindow: () => void, quit: () => void): Tray {
     const mine = ++latest
     const { scripts } = await listScripts().catch(() => ({ scripts: [] }))
     if (mine !== latest) return // a newer rebuild is on its way; don't replace it with old news
-    const { running } = getRunnerState()
+    const { running, missing } = getRunnerState()
 
     const scriptItems = scripts.length
       ? scripts.map((s) => ({
@@ -34,12 +34,16 @@ export function createTray(showWindow: () => void, quit: () => void): Tray {
         }))
       : [{ label: 'No scripts yet', enabled: false }]
 
+    // Still running, but the file was renamed or moved: there's no script left to list, only something to stop
+    const missingItems = missing.map((id) => ({ label: `Stop ${id} (file moved)`, click: () => void stopScript(id) }))
+
     tray.setContextMenu(
       Menu.buildFromTemplate([
         { label: 'Open AHK Shelf', click: showWindow },
         { type: 'separator' },
         { label: 'Scripts', enabled: false },
         ...scriptItems,
+        ...missingItems,
         { type: 'separator' },
         { label: 'Quit (stops all scripts)', click: quit }
       ])

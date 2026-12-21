@@ -31,14 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: don't overwrite changes made in another program`
+- Commit/PR: `fix: show running scripts whose file was moved`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - Saving first checks the file is still what the editor opened; if not, it asks which version to keep
-  - With no unsaved edits, coming back to the app loads the new version
-  - Upgrade refuses to save over a file that changed in the meantime
+  - Runner state has `missing`: running scripts whose file is gone
+  - The main page and the tray menu show them with a Stop button
 - User-visible impact:
-  - Changes made in Notepad can't be wiped without asking
+  - A script renamed or moved while running can still be stopped
 - Known risk/regression:
   - None
 
@@ -250,6 +249,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 - On/off switch per card starts/stops AutoHotkey with the matching exe (v1 or v2)
 - Load errors (e.g. syntax) show on the card; "v1/v2 not installed" disables the switch
 - Quitting the app stops every script it started
+- Running script renamed or moved outside the app → a box above the cards (and the tray menu) lets you stop it
 - Running script edited (in the app or outside) → card warns "Edited since it started" + **Restart** button
 - v1 / v2 / ? badge on each card. It's a dropdown: pick v1 or v2 (shows ✎), or back to auto
 - "?" scripts can't start until you pick a version

@@ -237,7 +237,7 @@ export default function App() {
 
   const counts = {
     all: list?.scripts.length ?? 0,
-    running: list?.scripts.filter((x) => runner?.running.includes(x.id)).length ?? 0,
+    running: runner?.running.length ?? 0,
     startup: list?.scripts.filter((x) => x.runAtStartup).length ?? 0
   }
   const shown = (list?.scripts ?? []).filter((x) =>
@@ -321,6 +321,18 @@ export default function App() {
 
         <div className="min-h-0 flex-1 overflow-auto p-6">
           {error && <p className="box-error mb-4">{error}</p>}
+
+          {/* Running scripts whose file was renamed or moved: no card any more, so stop them here */}
+          {runner?.missing.map((id) => (
+            <div key={id} className="box-warn mb-4 flex items-center gap-3">
+              <span className="flex-1">
+                <b>{id}</b> is still running, but its file was renamed, moved or deleted.
+              </span>
+              <Button onClick={() => toggleScript(id, false)} small>
+                Stop it
+              </Button>
+            </div>
+          ))}
 
           {list && shown.length === 0 && (
             <div className="rounded-2xl border border-dashed border-white/15 p-10 text-center text-slate-400">
