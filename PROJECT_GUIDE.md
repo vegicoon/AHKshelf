@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: color hotstrings in the editor`
+- Commit/PR: `fix: make the version badge look like a menu`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `ahkLanguage.ts`: hotstrings and `a & b::` hotkeys get their color; `/*` only starts a comment at the beginning of a line
+  - `VersionBadge.tsx`: small arrow, and it lights up under the mouse
 - User-visible impact:
-  - Hotstrings like `::btw::` are easy to spot
+  - It is clear you can click the v1/v2 badge
 - Known risk/regression:
   - None
 
