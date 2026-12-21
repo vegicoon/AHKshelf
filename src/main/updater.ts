@@ -28,7 +28,7 @@ export function startUpdateCheck(): void {
   )
   autoUpdater.on('update-downloaded', (info) => {
     setState({ status: 'ready', version: info.version })
-    // isSilent: no installer window; isForceRunAfter: open AHK Canvas again afterwards.
+    // isSilent: no installer window; isForceRunAfter: open AHK Shelf again afterwards.
     // Quitting stops all scripts (before-quit); "Run at startup" scripts start again on reopen.
     setTimeout(() => autoUpdater.quitAndInstall(true, true), 1500)
   })

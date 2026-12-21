@@ -1,4 +1,4 @@
-; AHK Canvas wrapper: convert one v1 file to v2, no windows.
+; AHK Shelf wrapper: convert one v1 file to v2, no windows.
 ; Usage: AutoHotkey64.exe convert-cli.ahk "<v1 input>" "<v2 output>"
 #Requires AutoHotkey v2.0
 #NoTrayIcon

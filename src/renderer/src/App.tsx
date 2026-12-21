@@ -59,12 +59,12 @@ export default function App() {
       if (key === last) return
       last = key
       if (u.status === 'available') {
-        notify('info', `Update available: AHK Canvas ${u.version}.`, {
+        notify('info', `Update available: AHK Shelf ${u.version}.`, {
           label: 'Download and restart',
           run: () => window.api.update.download()
         })
       } else if (u.status === 'downloading' && u.percent === 0) {
-        notify('info', `Downloading ${u.version}… AHK Canvas restarts by itself when it's done.`)
+        notify('info', `Downloading ${u.version}… AHK Shelf restarts by itself when it's done.`)
       } else if (u.status === 'error') {
         notify('error', `The update didn't download: ${u.message ?? 'unknown error'}`, {
           label: 'Try again',
@@ -251,7 +251,7 @@ export default function App() {
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-violet-400 to-fuchsia-500 text-lg font-bold text-white shadow-lg shadow-violet-900/50">
             A
           </span>
-          <span className="text-lg font-semibold text-white">AHK Canvas</span>
+          <span className="text-lg font-semibold text-white">AHK Shelf</span>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -302,7 +302,7 @@ export default function App() {
               Get AutoHotkey
             </button>
           )}
-          {version && <p className="mt-2 text-[11px] text-slate-500">AHK Canvas {version}</p>}
+          {version && <p className="mt-2 text-[11px] text-slate-500">AHK Shelf {version}</p>}
         </div>
       </aside>
 

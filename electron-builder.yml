@@ -1,6 +1,6 @@
-# Windows installer (step 10). Build with: npm run package  →  dist\AHK-Canvas-Setup-<version>.exe
+# Windows installer (step 10). Build with: npm run package  →  dist\AHK-Shelf-Setup-<version>.exe
 appId: io.github.vegicoon.ahkcanvas
-productName: AHK Canvas
+productName: AHK Shelf
 directories:
   output: dist # git-ignored (installers are big)
   buildResources: build
@@ -20,7 +20,7 @@ nsis:
   oneClick: true # no wizard: click, it installs, it opens
   perMachine: false # per-user install (%LOCALAPPDATA%\Programs) → no admin needed, scripts folder is writable
   deleteAppDataOnUninstall: false
-  artifactName: AHK-Canvas-Setup-${version}.${ext}
+  artifactName: AHK-Shelf-Setup-${version}.${ext}
   include: build/installer.nsh # keeps the scripts folder on uninstall + update
 publish: # auto-update reads releases from here
   provider: github

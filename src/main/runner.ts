@@ -66,7 +66,7 @@ export async function startScript(id: string): Promise<RunnerState> {
   }
 
   // /ErrorStdOut: load errors go to us (shown on the card) instead of a pop-up
-  // /include no-tray-icon.ahk: adds #NoTrayIcon without touching the script (AHK Canvas has its own tray icon)
+  // /include no-tray-icon.ahk: adds #NoTrayIcon without touching the script (AHK Shelf has its own tray icon)
   const noTray = resourcePath('no-tray-icon.ahk')
   const child = spawn(exe, ['/ErrorStdOut', '/include', noTray, path], { cwd: dirname(path), windowsHide: false })
   let stderr = ''

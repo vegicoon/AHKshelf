@@ -1,4 +1,4 @@
-# AHK Canvas — Project Guide
+# AHK Shelf — Project Guide
 
 Living doc. Update it on every commit.
 Read by: **Cline** (builder), **Copilot** (supervisor), **Claude** (advisor).
@@ -10,7 +10,7 @@ Style rule: short bullets. No walls of text.
 
 | Item | Value |
 |---|---|
-| App | AHK Canvas |
+| App | AHK Shelf |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
 | Status | Step 10 done: Windows installer + auto-update. Steps 1–10 complete |
 | Platform | Windows desktop (Electron) |
@@ -21,7 +21,7 @@ Style rule: short bullets. No walls of text.
 | Package manager | npm |
 | Dev command | `npm run dev` |
 | Build tool | electron-vite (builds main, preload, renderer) |
-| Build command | `npm run build` → `out/`; installer: `npm run package` → `dist\AHK-Canvas-Setup-<version>.exe`; release: `npm run release` |
+| Build command | `npm run build` → `out/`; installer: `npm run package` → `dist\AHK-Shelf-Setup-<version>.exe`; release: `npm run release` |
 | Typecheck | `npm run typecheck` |
 | Node | 20.19+ or 22.12+ (Vite 8 needs it) |
 | Branch | `rebuild` on github.com/vegicoon/ahkCanvas |
@@ -129,7 +129,7 @@ Each step is small and testable. Finish + commit one before the next.
 - [x] **4. Real on/off** — start/stop AutoHotkey for a script
 - [x] **5. v1/v2 badges** — detection rules above, badge on each card
 - [x] **6. Start with Windows** — two separate switches:
-  - **App:** Settings toggle "Launch AHK Canvas at Windows startup" (Electron `app.setLoginItemSettings`)
+  - **App:** Settings toggle "Launch AHK Shelf at Windows startup" (Electron `app.setLoginItemSettings`)
   - **Scripts:** "Run at startup" switch on each card, saved as `runAtStartup: true/false` in `settings.json`
   - When the app launches at login, it starts every script flagged "Run at startup"
   - Launched at login (`--hidden` flag) → tray only, no window; launched by hand → show the window
@@ -149,7 +149,7 @@ Each step is small and testable. Finish + commit one before the next.
   - electron-builder NSIS, `electron-builder.yml`: one-click, **per-user** (`%LOCALAPPDATA%\Programs\ahk-canvas`) → no admin, scripts folder writable; unsigned
   - `build/installer.nsh` (`customRemoveFiles`): uninstall **and update** keep `<install>\scripts` (default would delete the whole folder)
   - `extraResources`: `converter/`, `no-tray-icon.ahk`; `files` includes `resources/icon.png`
-  - Start-with-Windows entry points at the installed exe (`"…\AHK Canvas.exe" --hidden`)
+  - Start-with-Windows entry points at the installed exe (`"…\AHK Shelf.exe" --hidden`)
   - AutoHotkey missing → error notice once per launch with **Open autohotkey.com** (main page only) + sidebar link
   - `src/main/updater.ts` (electron-updater, GitHub Releases): checks 5 s after start (installed only) → 🔔 "Update available" + **Download and restart** → silent install, reopens
   - Tested end to end: install, scripts next to exe, Run entry, real update 0.1.0 → 0.1.1 (local test server), uninstall keeps scripts
@@ -163,9 +163,9 @@ Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship
 1. Bump `"version"` in `package.json` (e.g. `0.1.0` → `0.1.1`), commit, push.
 2. One time: make a GitHub token (Settings → Developer settings → Fine-grained token, repo `ahkCanvas`, **Contents: Read and write**). Never commit it.
 3. In PowerShell in the project folder: `$env:GH_TOKEN = "<token>"` then `npm run release`.
-   - Builds the installer and uploads `AHK-Canvas-Setup-<version>.exe`, `.blockmap` and `latest.yml` to a **draft** release.
+   - Builds the installer and uploads `AHK-Shelf-Setup-<version>.exe`, `.blockmap` and `latest.yml` to a **draft** release.
 4. On GitHub → Releases → open the draft → **Publish release**. Installed apps see it next time they start.
-- First install for anyone: download `AHK-Canvas-Setup-<version>.exe` from the Releases page.
+- First install for anyone: download `AHK-Shelf-Setup-<version>.exe` from the Releases page.
 - Don't delete `latest.yml` from a release: the updater reads it.
 
 ---
@@ -247,7 +247,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship
 - v1 / v2 / ? badge on each card. It's a dropdown: pick v1 or v2 (shows ✎), or back to auto
 - "?" scripts can't start until you pick a version
 - "Run at startup" checkbox on each card: starts that script whenever the app opens
-- **Settings** dialog: "Launch AHK Canvas at Windows startup" toggle + which AHK exes were found
+- **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle + which AHK exes were found
 - Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
 - Only one copy of the app runs; opening it again shows the existing window
@@ -273,6 +273,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship
 
 ## Common Pitfalls
 
+- **Renamed from "AHK Canvas" to "AHK Shelf"** (2026-12-21, after 0.1.1). Only the visible name changed. Kept on purpose: `appId`, package name `ahk-canvas` (sets the settings + install folders), repo `ahkCanvas`, `AHK_CANVAS_*` test variables. Changing the first three can break auto-update or lose settings.
+- The exe name changed too (`AHK Shelf.exe`), so `moveOldStartupEntry()` in `startup.ts` fixes an old Start-with-Windows entry.
 - **Installer deletes its folder** on uninstall and on every auto-update unless `build/installer.nsh` keeps `scripts`. Never remove that macro.
 - Installed app scripts live in `%LOCALAPPDATA%\Programs\ahk-canvas\scripts` (not the repo's `scripts/`). Use **Open scripts folder** to copy scripts in.
 - Dev copy and installed copy share `%APPDATA%\ahk-canvas` (same package name): same `settings.json`, and only one can run at a time (single-instance lock). Test installs with `AHK_CANVAS_SETTINGS` + `AHK_CANVAS_PROFILE`.
@@ -286,7 +288,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship
 - AHK v1 and v2 may both be installed. Always pick the exe by the detected version.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.
 - Packaging on Windows may need an admin terminal (code-sign tool extraction failed last time).
-- Testing the Windows startup toggle edits `HKCU\...\CurrentVersion\Run`: always switch it back off after a test.
+- Testing the Windows startup toggle edits `HKCU\...\CurrentVersion\Run`: note the value first and put it back after a test. Test copies share the entry name with the real app (`electron.app.<productName>`), so a test can overwrite the real one.
 - `/Validate` on a script with a `#Warn` problem pops a warning box and waits forever. Always validate through `checkV2.ts` (wrapper sets `#Warn All, StdOut` or `Off`).
 - The converter can leave an unreachable `return` at the end (after the v1 auto-execute `return`); v2 warns on every start. `removeUnreachableReturns` drops it.
 - A running dev copy blocks test copies (one-copy rule): set `AHK_CANVAS_PROFILE` to a temp folder for tests.

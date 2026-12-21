@@ -11,7 +11,7 @@ let tray: Tray | null = null
 export function createTray(showWindow: () => void, quit: () => void): Tray {
   const image = nativeImage.createFromPath(icon).resize({ width: 16, height: 16 })
   tray = new Tray(image)
-  tray.setToolTip('AHK Canvas')
+  tray.setToolTip('AHK Shelf')
   tray.on('click', showWindow)
 
   const rebuild = async () => {
@@ -33,7 +33,7 @@ export function createTray(showWindow: () => void, quit: () => void): Tray {
 
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: 'Open AHK Canvas', click: showWindow },
+        { label: 'Open AHK Shelf', click: showWindow },
         { type: 'separator' },
         { label: 'Scripts', enabled: false },
         ...scriptItems,
@@ -41,7 +41,7 @@ export function createTray(showWindow: () => void, quit: () => void): Tray {
         { label: 'Quit (stops all scripts)', click: quit }
       ])
     )
-    tray.setToolTip(`AHK Canvas · ${running.length} script${running.length === 1 ? '' : 's'} running`)
+    tray.setToolTip(`AHK Shelf · ${running.length} script${running.length === 1 ? '' : 's'} running`)
   }
 
   onRunnerChange(rebuild)
@@ -56,7 +56,7 @@ export function tellHiddenToTray(_win: BrowserWindow): void {
   if (toldUser || !tray) return
   toldUser = true
   tray.displayBalloon({
-    title: 'AHK Canvas is still running',
+    title: 'AHK Shelf is still running',
     content: 'Your scripts keep running. Click the tray icon to open it again, or right-click to quit.',
     iconType: 'info'
   })

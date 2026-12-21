@@ -1,4 +1,4 @@
-; AHK Canvas: custom uninstall step for electron-builder's NSIS installer.
+; AHK Shelf: custom uninstall step for electron-builder's NSIS installer.
 ; The default uninstaller deletes the whole install folder, and auto-update runs it too.
 ; The user's scripts live in <install folder>\scripts, so: move them aside, remove the
 ; app files, then put them back. If they can't be moved aside, remove nothing.
@@ -13,7 +13,7 @@
     ClearErrors
     Rename "$INSTDIR\scripts" "$INSTDIR.scripts-keep"
     ${if} ${Errors}
-      MessageBox MB_OK|MB_ICONEXCLAMATION "AHK Canvas couldn't move your scripts folder aside safely, so nothing was removed.$\r$\n$\r$\nClose any program using $INSTDIR\scripts and try again."
+      MessageBox MB_OK|MB_ICONEXCLAMATION "AHK Shelf couldn't move your scripts folder aside safely, so nothing was removed.$\r$\n$\r$\nClose any program using $INSTDIR\scripts and try again."
       Abort
     ${endif}
     StrCpy $keepScripts "1"

@@ -22,7 +22,7 @@ export function SettingsDialog({ exes, onClose }: Props) {
       <div className="flex flex-col gap-4 text-sm">
         <label className="flex items-center gap-3">
           <span className="flex-1">
-            <span className="font-medium">Launch AHK Canvas at Windows startup</span>
+            <span className="font-medium">Launch AHK Shelf at Windows startup</span>
             <span className="text-muted block text-xs">
               It starts in the tray and runs your "Run at startup" scripts.
             </span>
@@ -30,7 +30,7 @@ export function SettingsDialog({ exes, onClose }: Props) {
           <Toggle
             on={!!launch}
             disabled={launch === null}
-            label="Launch AHK Canvas at Windows startup"
+            label="Launch AHK Shelf at Windows startup"
             onChange={async (on) => setLaunch(await window.api.app.setLaunchAtStartup(on))}
           />
         </label>

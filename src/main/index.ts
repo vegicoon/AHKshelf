@@ -4,17 +4,17 @@ import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
 import { startUpdateCheck } from './updater'
 import { stopAll } from './runner'
-import { launchedAtLogin, startStartupScripts } from './startup'
+import { launchedAtLogin, moveOldStartupEntry, startStartupScripts } from './startup'
 import { createTray, tellHiddenToTray } from './tray'
 
 let win: BrowserWindow | null = null
 let quitting = false // true once the user really chose Quit
 
 // Testing: AHK_CANVAS_PROFILE gives a separate profile folder, so a test copy can run
-// next to your normal AHK Canvas (the one-copy rule is per profile).
+// next to your normal AHK Shelf (the one-copy rule is per profile).
 if (process.env['AHK_CANVAS_PROFILE']) app.setPath('userData', process.env['AHK_CANVAS_PROFILE'])
 
-// Only one AHK Canvas at a time. Opening it again just shows the first one.
+// Only one AHK Shelf at a time. Opening it again just shows the first one.
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -39,7 +39,7 @@ function createWindow(): BrowserWindow {
   const w = new BrowserWindow({
     width: 1100,
     height: 750,
-    title: 'AHK Canvas',
+    title: 'AHK Shelf',
     icon,
     show: false, // shown below once ready (or not at all if Windows started us)
     webPreferences: {
@@ -73,6 +73,7 @@ function createWindow(): BrowserWindow {
 }
 
 function start(): void {
+  moveOldStartupEntry()
   registerIpc()
   win = createWindow()
   createTray(showWindow, quit)

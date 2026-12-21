@@ -5,7 +5,7 @@ export type AhkVersion = 'v1' | 'v2' | 'unknown'
 /** Per-script settings, saved in settings.json (key = script ID). */
 export interface ScriptSettings {
   versionOverride?: 'v1' | 'v2' // user picked the version on the badge
-  runAtStartup?: boolean // start this script whenever AHK Canvas opens
+  runAtStartup?: boolean // start this script whenever AHK Shelf opens
 }
 
 /** settings.json in Electron's userData folder. */
@@ -26,7 +26,7 @@ export interface Script {
   versionOverride?: 'v1' | 'v2' // set when the user picked on the badge
   checkedByAhk: boolean // rules couldn't tell, so AutoHotkey v2 checked the code (without running it)
   versionWarning?: string // e.g. the top line says v2 but the code looks like v1
-  runAtStartup: boolean // started automatically when AHK Canvas opens
+  runAtStartup: boolean // started automatically when AHK Shelf opens
 }
 
 export interface ScriptList {
