@@ -12,9 +12,10 @@ interface Props {
 // App-wide settings.
 export function SettingsDialog({ exes, onClose }: Props) {
   const [launch, setLaunch] = useState<boolean | null>(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
-    window.api.app.getLaunchAtStartup().then(setLaunch)
+    window.api.app.getLaunchAtStartup().then(setLaunch, () => setError("Couldn't read this setting from Windows."))
   }, [])
 
   return (
@@ -31,9 +32,14 @@ export function SettingsDialog({ exes, onClose }: Props) {
             on={!!launch}
             disabled={launch === null}
             label="Launch AHK Shelf at Windows startup"
-            onChange={async (on) => setLaunch(await window.api.app.setLaunchAtStartup(on))}
+            onChange={async (on) => {
+              const now = await window.api.app.setLaunchAtStartup(on).catch(() => !on)
+              setLaunch(now)
+              setError(now === on ? '' : "Windows didn't change this. Check Settings → Apps → Startup in Windows.")
+            }}
           />
         </label>
+        {error && <p className="box-error">{error}</p>}
 
         <div>
           <p className="font-medium">AutoHotkey found</p>

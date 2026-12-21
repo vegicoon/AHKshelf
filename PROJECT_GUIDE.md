@@ -31,14 +31,15 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: say when a script stopped with an error code`
+- Commit/PR: `fix: say when an action didn't work`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `runner.ts`: a script that ends by itself with an error code but no message now shows that code on its card
+  - `App.tsx`: every button goes through `attempt()`, which shows an error notice if it fails
+  - Settings shows a message if Windows refuses the startup switch; "Open scripts folder" reports failure
 - User-visible impact:
-  - A crashed script no longer just turns off silently
+  - No more clicks where nothing happens and nothing is said
 - Known risk/regression:
-  - A script that uses `ExitApp` with its own number on purpose shows this message too
+  - None
 
 ### Blockers/Questions
 
@@ -228,6 +229,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 ### Components
 - Do: keep page state in `App.tsx`, pass handlers down as props
 - Do: reuse `components/ui/`
+- Do: wrap calls to `window.api` in `attempt()` (App.tsx), so a failure is shown
 - Don't: copy-paste button/dialog code
 
 ### Feature Add Flow

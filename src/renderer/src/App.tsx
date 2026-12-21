@@ -26,6 +26,19 @@ export default function App() {
   const [dragging, setDragging] = useState(false) // files dragged over the window
   const { notify } = useNotify()
 
+  // Run an action; if it fails, say so (instead of nothing happening)
+  const attempt = useCallback(
+    async (failed: string, action: () => Promise<unknown>) => {
+      try {
+        await action()
+      } catch (e) {
+        notify('error', `${failed}: ${String(e).replace(/^.*?Error: /, '')}`)
+      }
+    },
+    [notify]
+  )
+  const openWebsite = () => attempt("Couldn't open autohotkey.com", () => window.api.app.openAhkWebsite())
+
   // Get runner state now, then listen for changes (a script may stop or crash by itself)
   useEffect(() => {
     window.api.runner.state().then(setRunner)
@@ -44,7 +57,7 @@ export default function App() {
         `AutoHotkey ${missing.join(' and ')} ${missing.length > 1 ? "aren't" : "isn't"} installed, so ${
           missing.length > 1 ? 'those' : missing[0]
         } scripts can't run. Get it from autohotkey.com, then press Refresh.`,
-        { label: 'Open autohotkey.com', run: () => window.api.app.openAhkWebsite() }
+        { label: 'Open autohotkey.com', run: openWebsite }
       )
     }
   }, [runner, notify])
@@ -61,7 +74,7 @@ export default function App() {
       if (u.status === 'available') {
         notify('info', `Update available: AHK Shelf ${u.version}.`, {
           label: 'Download and restart',
-          run: () => window.api.update.download()
+          run: () => void window.api.update.download().catch(() => undefined) // a failure arrives as status "error"
         })
       } else if (u.status === 'downloading' && u.percent === 0) {
         notify('info', `Downloading ${u.version}… AHK Shelf restarts by itself when it's done.`)
@@ -70,7 +83,7 @@ export default function App() {
       } else if (u.status === 'error') {
         notify('error', `The update didn't download: ${u.message ?? 'unknown error'}`, {
           label: 'Try again',
-          run: () => window.api.update.download()
+          run: () => void window.api.update.download().catch(() => undefined) // a failure arrives as status "error"
         })
       }
     }
@@ -100,10 +113,11 @@ export default function App() {
       .catch(() => undefined)
   }, [notify])
 
-  const toggleScript = async (id: string, on: boolean) => {
-    // The switch itself shows on/off; problems arrive as error notifications (above)
-    setRunner(on ? await window.api.runner.start(id) : await window.api.runner.stop(id))
-  }
+  // The switch itself shows on/off; a script's own problems arrive as error notifications (above)
+  const toggleScript = (id: string, on: boolean) =>
+    attempt(`Couldn't ${on ? 'start' : 'stop'} ${id}`, async () =>
+      setRunner(on ? await window.api.runner.start(id) : await window.api.runner.stop(id))
+    )
 
   // Why a card's switch is off-limits (undefined = it can start)
   const blockedReason = (s: Script): string | undefined => {
@@ -121,19 +135,19 @@ export default function App() {
   }, [showSettings])
 
   const launchWithWindows = async () => {
-    const on = await window.api.app.setLaunchAtStartup(true)
+    const on = await window.api.app.setLaunchAtStartup(true).catch(() => false)
     setLaunch(on)
     if (on) notify('success', 'AHK Shelf now starts with Windows, in the tray. You can turn that off in Settings.')
     else notify('error', "Windows didn't allow that. Check Settings → Apps → Startup in Windows.")
   }
 
   const setRunAtStartup = async (id: string, on: boolean) => {
-    await window.api.scripts.setRunAtStartup(id, on)
+    await attempt(`Couldn't save "Run at startup" for ${id}`, () => window.api.scripts.setRunAtStartup(id, on))
     refresh()
   }
 
   const setVersion = async (id: string, version: 'v1' | 'v2' | null) => {
-    await window.api.scripts.setVersion(id, version)
+    await attempt(`Couldn't save the version for ${id}`, () => window.api.scripts.setVersion(id, version))
     refresh()
   }
 
@@ -183,12 +197,13 @@ export default function App() {
     refresh()
   }
 
-  const startImport = async (paths: string[]) => {
-    if (!paths.length) return
-    const check = await window.api.scripts.checkImport(paths)
-    if (check.clashes.length) setImportAsk({ paths, check })
-    else doImport(paths, 'skip')
-  }
+  const startImport = (paths: string[]) =>
+    attempt("Couldn't add the scripts", async () => {
+      if (!paths.length) return
+      const check = await window.api.scripts.checkImport(paths)
+      if (check.clashes.length) setImportAsk({ paths, check })
+      else await doImport(paths, 'skip')
+    })
 
   // Drag .ahk files onto the window to add them. Always block the default
   // (Electron would otherwise open the dropped file as a page).
@@ -287,7 +302,9 @@ export default function App() {
             + New script
           </Button>
           <Button
-            onClick={async () => startImport(await window.api.scripts.pickToImport())}
+            onClick={() =>
+              attempt("Couldn't pick files", async () => startImport(await window.api.scripts.pickToImport()))
+            }
             className="w-full"
             title="Copy .ahk files you already have into the scripts folder (or drop them on the window)"
           >
@@ -313,7 +330,7 @@ export default function App() {
 
         <nav className="flex flex-col gap-1">
           <p className="text-muted px-3 pb-1 text-xs font-medium tracking-wide uppercase">Tools</p>
-          <button type="button" className="nav-item" onClick={() => window.api.scripts.openFolder()}>
+          <button type="button" className="nav-item" onClick={() => attempt("Couldn't open the scripts folder", () => window.api.scripts.openFolder())}>
             Open scripts folder
           </button>
           <button type="button" className="nav-item" onClick={() => setShowSettings(true)}>
@@ -326,7 +343,7 @@ export default function App() {
           <p className="text-muted">v1: {runner ? (runner.exes.v1 ? '✓ installed' : '✕ not found') : '…'}</p>
           <p className="text-muted">v2: {runner ? (runner.exes.v2 ? '✓ installed' : '✕ not found') : '…'}</p>
           {runner && (!runner.exes.v1 || !runner.exes.v2) && (
-            <button type="button" className="link-muted mt-1 underline" onClick={() => window.api.app.openAhkWebsite()}>
+            <button type="button" className="link-muted mt-1 underline" onClick={openWebsite}>
               Get AutoHotkey
             </button>
           )}
@@ -387,7 +404,9 @@ export default function App() {
                   blocked={blockedReason(s)}
                   onOpen={() => setEditingId(s.id)}
                   onToggle={(on) => toggleScript(s.id, on)}
-                  onRestart={async () => setRunner(await window.api.runner.restart(s.id))}
+                  onRestart={() =>
+                    attempt(`Couldn't restart ${s.id}`, async () => setRunner(await window.api.runner.restart(s.id)))
+                  }
                   onVersionChange={(v) => setVersion(s.id, v)}
                   onRunAtStartupChange={(on) => setRunAtStartup(s.id, on)}
                   onLaunchWithWindows={launch === false ? launchWithWindows : undefined}

@@ -56,7 +56,8 @@ export function registerIpc(): void {
   ipcMain.handle('scripts:openFolder', async () => {
     const folder = getScriptsFolder()
     await mkdir(folder, { recursive: true })
-    await shell.openPath(folder)
+    const problem = await shell.openPath(folder) // "" = it worked
+    if (problem) throw new Error(problem)
   })
 
   ipcMain.handle('scripts:setVersion', (_e, id: string, version: 'v1' | 'v2' | null) =>
