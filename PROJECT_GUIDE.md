@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: selecting text no longer closes a pop-up`
+- Commit/PR: `fix: color hotstrings in the editor`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `Dialog.tsx`: only a click that starts and ends outside the box closes it
+  - `ahkLanguage.ts`: hotstrings and `a & b::` hotkeys get their color; `/*` only starts a comment at the beginning of a line
 - User-visible impact:
-  - Letting go of the mouse outside a pop-up keeps it open
+  - Hotstrings like `::btw::` are easy to spot
 - Known risk/regression:
   - None
 

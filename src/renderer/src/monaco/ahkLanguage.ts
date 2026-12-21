@@ -31,11 +31,15 @@ export function registerAhkLanguage(monaco: typeof Monaco): void {
       root: [
         [/^\s*;.*$/, 'comment'],
         [/\s;.*$/, 'comment'],
-        [/\/\*/, 'comment', '@blockComment'],
+        [/^\s*\/\*/, 'comment', '@blockComment'], // AutoHotkey only starts one at the beginning of a line
         [/^\s*#\w+/, 'keyword.directive'],
-        // Hotkeys and hotstrings, e.g.  ^+u::   or   ::btw::
-        [/^\s*[^\s;:]*::/, 'type.hotkey'],
-        [/^\s*:[^:]*:[^:]+::/, 'type.hotkey'],
+        // Hotstrings, e.g.  ::btw::by the way   or   :*:omw::   (before hotkeys, which also match the first ::)
+        // The text it types is colored like a string, unless it's code ({ or an X option)
+        [/^(\s*:[^:\s]*:.+?::)(\s*\{\s*)$/, ['type.hotkey', 'delimiter']],
+        [/^\s*:[^:\s]*x[^:\s]*:.+?::/, 'type.hotkey'],
+        [/^(\s*:[^:\s]*:.+?::)(.*)$/, ['type.hotkey', 'string']],
+        // Hotkeys, e.g.  ^+u::   or   a & b::
+        [/^\s*[^\s;:]+( & [^\s;:]+)?::/, 'type.hotkey'],
         [/%\w+%/, 'variable'],
         [/"([^"]|"")*"/, 'string'],
         [/'([^']|'')*'/, 'string'],
