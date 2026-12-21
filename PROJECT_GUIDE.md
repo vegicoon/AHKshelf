@@ -31,9 +31,10 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: ask where to install`
-- Build step (1-10): 10 (packaging)
+- Commit/PR: `chore: release 0.2.1`
+- Build step (1-10): release
 - What changed (1-3 lines):
+  - `package.json` version 0.2.0 → 0.2.1
   - Installer is now a short wizard with a "where to install" page (`build/installer.nsh`, `oneClick: false`)
   - Default is still `%LOCALAPPDATA%\Programs\ahk-shelf`
 - User-visible impact:
