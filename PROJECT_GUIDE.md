@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: make the version badge look like a menu`
+- Commit/PR: `feat: remember window size and position`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `VersionBadge.tsx`: small arrow, and it lights up under the mouse
+  - New `src/main/windowState.ts`: saves size, place and maximized to `window.json`
 - User-visible impact:
-  - It is clear you can click the v1/v2 badge
+  - The window opens where you left it; in the middle if that screen is gone
 - Known risk/regression:
   - None
 
@@ -186,6 +186,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - `scripts/` — the user's `.ahk` files (git-ignored except `.gitkeep`)
 - `src/main/` — Electron main process
   - `index.ts` — app start, window, close-to-tray, single instance
+  - `windowState.ts` — remembers the window size and place (`window.json` in userData)
   - `tray.ts` — tray icon + menu
   - `ipc.ts` — all IPC handlers in one place
   - `scripts.ts` — read/write/list `.ahk` files

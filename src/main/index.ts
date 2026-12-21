@@ -8,6 +8,7 @@ import { launchedAtLogin, startStartupScripts } from './startup'
 import { createTray, tellHiddenToTray } from './tray'
 import { hasUnsaved, setUnsaved } from './unsaved'
 import { dropDrafts } from './drafts'
+import { loadWindowState, rememberWindow } from './windowState'
 
 let win: BrowserWindow | null = null
 let quitting = false // true once the user really chose Quit
@@ -54,6 +55,7 @@ function okToQuit(): boolean {
 
 function createWindow(): BrowserWindow {
   Menu.setApplicationMenu(null) // no File / Edit / View / Window bar
+  const last = loadWindowState()
   const w = new BrowserWindow({
     width: 1100,
     height: 750,
@@ -67,6 +69,11 @@ function createWindow(): BrowserWindow {
       sandbox: false
     }
   })
+
+  if (last) w.setBounds({ x: last.x, y: last.y, width: last.width, height: last.height })
+  // Maximizing also shows a window, so wait until it's really shown (it may start in the tray)
+  if (last?.maximized) w.once('show', () => w.maximize())
+  rememberWindow(w, last)
 
   // Started by Windows at login → stay in the tray. Opened by hand → show the window.
   w.once('ready-to-show', () => {
