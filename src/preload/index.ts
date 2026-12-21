@@ -14,7 +14,12 @@ const api: Api = {
     save: (id, code) => ipcRenderer.invoke('scripts:save', id, code),
     create: (name) => ipcRenderer.invoke('scripts:create', name),
     openFolder: () => ipcRenderer.invoke('scripts:openFolder'),
-    setVersion: (id, version) => ipcRenderer.invoke('scripts:setVersion', id, version)
+    setVersion: (id, version) => ipcRenderer.invoke('scripts:setVersion', id, version),
+    setRunAtStartup: (id, on) => ipcRenderer.invoke('scripts:setRunAtStartup', id, on)
+  },
+  app: {
+    getLaunchAtStartup: () => ipcRenderer.invoke('app:getLaunchAtStartup'),
+    setLaunchAtStartup: (on) => ipcRenderer.invoke('app:setLaunchAtStartup', on)
   },
   runner: {
     state: () => ipcRenderer.invoke('runner:state'),

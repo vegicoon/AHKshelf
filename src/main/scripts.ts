@@ -67,7 +67,8 @@ export async function listScripts(): Promise<ScriptList> {
         sizeBytes: info.size,
         modifiedAt: info.mtime.toISOString(),
         description: firstComment(code),
-        ...(await versionInfo(f.name, path, code, settings))
+        ...(await versionInfo(f.name, path, code, settings)),
+        runAtStartup: !!settings.scripts[f.name]?.runAtStartup
       }
     })
   )

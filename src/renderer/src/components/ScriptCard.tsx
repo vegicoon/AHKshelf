@@ -13,6 +13,7 @@ interface Props {
   onToggle: (on: boolean) => void
   onRestart: () => void
   onVersionChange: (version: 'v1' | 'v2' | null) => void
+  onRunAtStartupChange: (on: boolean) => void
 }
 
 function formatDate(iso: string): string {
@@ -33,7 +34,8 @@ export function ScriptCard({
   onOpen,
   onToggle,
   onRestart,
-  onVersionChange
+  onVersionChange,
+  onRunAtStartupChange
 }: Props) {
   return (
     <div
@@ -68,6 +70,16 @@ export function ScriptCard({
           Edited {formatDate(script.modifiedAt)} · {formatSize(script.sizeBytes)}
         </p>
       </button>
+
+      <label className="flex w-fit cursor-pointer items-center gap-2 text-xs text-slate-600">
+        <input
+          type="checkbox"
+          checked={script.runAtStartup}
+          onChange={(e) => onRunAtStartupChange(e.target.checked)}
+          className="h-3.5 w-3.5 accent-green-600"
+        />
+        Run at startup
+      </label>
 
       {edited && (
         <div className="flex items-center gap-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800">

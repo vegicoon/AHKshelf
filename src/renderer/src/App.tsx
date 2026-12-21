@@ -3,6 +3,7 @@ import type { RunnerState, Script, ScriptList } from '../../shared/types'
 import { NewScriptDialog } from './components/NewScriptDialog'
 import { ScriptCard } from './components/ScriptCard'
 import { ScriptEditor } from './components/ScriptEditor'
+import { SettingsDialog } from './components/SettingsDialog'
 import { Button } from './components/ui/Button'
 
 export default function App() {
@@ -10,6 +11,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null) // script open in the editor
   const [showNew, setShowNew] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [runner, setRunner] = useState<RunnerState | null>(null) // what's running
 
   // Get runner state now, then listen for changes (a script may stop or crash by itself)
@@ -29,6 +31,11 @@ export default function App() {
     if (s.version === 'v1' && !runner.exes.v1) return "AutoHotkey v1 is not installed, so this v1 script can't run."
     if (s.version === 'v2' && !runner.exes.v2) return "AutoHotkey v2 is not installed, so this v2 script can't run."
     return undefined
+  }
+
+  const setRunAtStartup = async (id: string, on: boolean) => {
+    await window.api.scripts.setRunAtStartup(id, on)
+    refresh()
   }
 
   const setVersion = async (id: string, version: 'v1' | 'v2' | null) => {
@@ -75,6 +82,7 @@ export default function App() {
         </Button>
         <Button onClick={refresh}>Refresh</Button>
         <Button onClick={() => window.api.scripts.openFolder()}>Open scripts folder</Button>
+        <Button onClick={() => setShowSettings(true)}>Settings</Button>
       </header>
 
       {error && <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
@@ -106,11 +114,14 @@ export default function App() {
                 onToggle={(on) => toggleScript(s.id, on)}
                 onRestart={async () => setRunner(await window.api.runner.restart(s.id))}
                 onVersionChange={(v) => setVersion(s.id, v)}
+                onRunAtStartupChange={(on) => setRunAtStartup(s.id, on)}
               />
             ))}
           </div>
         </>
       )}
+
+      {showSettings && <SettingsDialog exes={runner?.exes} onClose={() => setShowSettings(false)} />}
 
       {showNew && (
         <NewScriptDialog

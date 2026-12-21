@@ -1,7 +1,7 @@
 import { app } from 'electron'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { Settings } from '../shared/types'
+import type { ScriptSettings, Settings } from '../shared/types'
 
 // settings.json lives in Electron's userData folder (%APPDATA%\ahk-canvas).
 // AHK_CANVAS_SETTINGS env var overrides the file path (for testing).
@@ -26,13 +26,28 @@ export async function saveSettings(settings: Settings): Promise<void> {
   await writeFile(path, JSON.stringify(settings, null, 2), 'utf8')
 }
 
-/** Pick v1/v2 for a script, or null to go back to auto-detect. */
-export async function setVersionOverride(id: string, version: 'v1' | 'v2' | null): Promise<void> {
+/** Change one script's settings. Empty entries are removed to keep the file tidy. */
+async function updateScriptSettings(id: string, change: (entry: ScriptSettings) => void): Promise<void> {
   const settings = await loadSettings()
-  const entry = { ...settings.scripts[id] }
-  if (version) entry.versionOverride = version
-  else delete entry.versionOverride
+  const entry: ScriptSettings = { ...settings.scripts[id] }
+  change(entry)
   if (Object.keys(entry).length) settings.scripts[id] = entry
   else delete settings.scripts[id]
   await saveSettings(settings)
+}
+
+/** Pick v1/v2 for a script, or null to go back to auto-detect. */
+export function setVersionOverride(id: string, version: 'v1' | 'v2' | null): Promise<void> {
+  return updateScriptSettings(id, (e) => {
+    if (version) e.versionOverride = version
+    else delete e.versionOverride
+  })
+}
+
+/** Turn "Run at startup" on/off for a script. */
+export function setRunAtStartup(id: string, on: boolean): Promise<void> {
+  return updateScriptSettings(id, (e) => {
+    if (on) e.runAtStartup = true
+    else delete e.runAtStartup
+  })
 }

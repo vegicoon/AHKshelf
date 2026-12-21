@@ -5,6 +5,7 @@ export type AhkVersion = 'v1' | 'v2' | 'unknown'
 /** Per-script settings, saved in settings.json (key = script ID). */
 export interface ScriptSettings {
   versionOverride?: 'v1' | 'v2' // user picked the version on the badge
+  runAtStartup?: boolean // start this script whenever AHK Canvas opens
 }
 
 /** settings.json in Electron's userData folder. */
@@ -24,6 +25,7 @@ export interface Script {
   detectedVersion: AhkVersion // what detectVersion.ts guessed from the code
   versionOverride?: 'v1' | 'v2' // set when the user picked on the badge
   checkedByAhk: boolean // rules couldn't tell, so AutoHotkey v2 checked the code (without running it)
+  runAtStartup: boolean // started automatically when AHK Canvas opens
 }
 
 export interface ScriptList {
@@ -57,6 +59,11 @@ export interface Api {
     create: (name: string) => Promise<string> // IPC: scripts:create → new script's id
     openFolder: () => Promise<void> // IPC: scripts:openFolder
     setVersion: (id: string, version: 'v1' | 'v2' | null) => Promise<void> // IPC: scripts:setVersion (null = back to auto)
+    setRunAtStartup: (id: string, on: boolean) => Promise<void> // IPC: scripts:setRunAtStartup
+  }
+  app: {
+    getLaunchAtStartup: () => Promise<boolean> // IPC: app:getLaunchAtStartup
+    setLaunchAtStartup: (on: boolean) => Promise<boolean> // IPC: app:setLaunchAtStartup → the real new value
   }
   runner: {
     state: () => Promise<RunnerState> // IPC: runner:state

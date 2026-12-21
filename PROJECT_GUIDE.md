@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Canvas |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Fresh rebuild. Step 5 done (v1/v2 badges) |
+| Status | Fresh rebuild. Step 6 done (start with Windows) |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -31,17 +31,17 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-20
-- Commit/PR: `feat: show v1/v2 badges and let you pick the version` (not pushed)
-- Build step (1-9): 5
+- Commit/PR: `feat: start with Windows and run chosen scripts at startup` (not pushed)
+- Build step (1-9): 6
 - What changed (1-3 lines):
-  - `settings.ts` loads/saves `settings.json` (env `AHK_CANVAS_SETTINGS` overrides path, for testing)
-  - `Script` now has `version` (used to run), `detectedVersion`, `versionOverride`; IPC `scripts:setVersion`
-  - `VersionBadge` component on each card
-  - Follow-up commit `feat: let AutoHotkey v2 check scripts the rules can't place`: "?" scripts get checked with v2 `/Validate` (no code runs); `Script.checkedByAhk`
+  - `startup.ts`: Windows login item (`app.setLoginItemSettings`, Windows is the source of truth), `--hidden` flag, starts flagged scripts on launch
+  - `runAtStartup` in settings.json; IPC `scripts:setRunAtStartup`, `app:get/setLaunchAtStartup`
+  - New `SettingsDialog`; checkbox on `ScriptCard`
 - User-visible impact:
-  - Each card shows v1 / v2 / ?; click it to change. "?" is now rare (only when v2 isn't installed)
+  - Pick which scripts start with the app; turn on "Launch at Windows startup" in Settings
 - Known risk/regression:
-  - Changing the version of a running script takes effect on the next start/Restart
+  - In dev, the Windows startup entry is named `electron.app.Electron` and runs electron.exe + the project folder. The packaged app (step 9) will register itself properly. Turn it off before moving the project folder
+  - Opens minimized at login until the tray exists (step 7)
 
 ### Blockers/Questions
 
@@ -50,7 +50,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 6: start with Windows (app setting + per-script "Run at startup" switch)
+  - Step 7: system tray (close hides to tray; start hidden at login)
 
 ---
 
@@ -127,11 +127,12 @@ Each step is small and testable. Finish + commit one before the next.
 - [x] **3. Create + edit** — code editor (Monaco), save back to the file
 - [x] **4. Real on/off** — start/stop AutoHotkey for a script
 - [x] **5. v1/v2 badges** — detection rules above, badge on each card
-- [ ] **6. Start with Windows** — two separate switches:
+- [x] **6. Start with Windows** — two separate switches:
   - **App:** Settings toggle "Launch AHK Canvas at Windows startup" (Electron `app.setLoginItemSettings`)
   - **Scripts:** "Run at startup" switch on each card, saved as `runAtStartup: true/false` in `settings.json`
   - When the app launches at login, it starts every script flagged "Run at startup"
-  - Launched at login → start hidden (tray, step 7); launched by hand → show the window
+  - Launched at login (`--hidden` flag) → opens minimized for now (tray in step 7); launched by hand → show the window
+  - "Run at startup" scripts start every time the app opens (by hand or at login). This is also how on/off is "remembered"
 - [ ] **7. System tray** — close hides to tray; tray menu to show/quit
 - [ ] **8. v1 → v2 upgrade** — converter + before/after diff
 - [ ] **9. Package it** — Windows installer
@@ -152,10 +153,11 @@ Each step is small and testable. Finish + commit one before the next.
   - `detectVersion.ts` — v1/v2 detection
   - `validateV2.ts` — load-only v2 check for scripts the rules can't place
   - `settings.ts` — load/save `settings.json`
+  - `startup.ts` — Windows login item + start "Run at startup" scripts
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
 - `src/renderer/` — React UI
   - `App.tsx` — main page
-  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog, VersionBadge (later: UpgradeDiff, Settings)
+  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog, VersionBadge, SettingsDialog (later: UpgradeDiff)
   - `monaco/` — offline Monaco setup + AHK syntax colors
   - `components/ui/` — shared Button, Dialog, Toggle
 - `src/shared/types.ts` — types used by both sides (Script, Settings)
@@ -201,11 +203,11 @@ Each step is small and testable. Finish + commit one before the next.
 - Running script edited (in the app or outside) → card warns "Edited since it started" + **Restart** button
 - v1 / v2 / ? badge on each card. It's a dropdown: pick v1 or v2 (shows ✎), or back to auto
 - "?" scripts can't start until you pick a version
+- "Run at startup" checkbox on each card: starts that script whenever the app opens
+- **Settings** dialog: "Launch AHK Canvas at Windows startup" toggle + which AHK exes were found
 
 ### Planned
 - [ ] Delete (and rename) scripts
-- [ ] Launch AHK Canvas at Windows startup (app setting)
-- [ ] "Run at startup" switch on each script card
 - [ ] System tray
 - [ ] v1 → v2 upgrade with diff
 - [ ] Windows installer
@@ -231,6 +233,7 @@ Each step is small and testable. Finish + commit one before the next.
 - AHK v1 and v2 may both be installed. Always pick the exe by the detected version.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.
 - Packaging on Windows may need an admin terminal (code-sign tool extraction failed last time).
+- Testing the Windows startup toggle edits `HKCU\...\CurrentVersion\Run`: always switch it back off after a test.
 - Test with copies: set `AHK_CANVAS_SCRIPTS` to a temp folder so real scripts aren't touched.
 - `monaco-editor` pins an old `dompurify`; `overrides` in package.json forces the patched one.
 - `scripts/*.ahk` are the user's own files: git-ignored, never delete them.
