@@ -31,15 +31,15 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: ask when two added scripts share a name`
+- Commit/PR: `fix: keep track of scripts that reload themselves`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `importScripts.ts`: same-named files picked together count as a name clash (Rename or Skip)
-  - `tray.ts`: only the newest menu rebuild is used
+  - New `src/main/successor.ts`: finds the new process after a script uses `Reload`
+  - `runner.ts`: follows that process, and Stop, Restart and Quit end it too
 - User-visible impact:
-  - Adding two files with the same name no longer says "couldn't copy it"
+  - A script that uses `Reload` stays "on" and can be stopped
 - Known risk/regression:
-  - None
+  - After a script ends by itself, its switch takes about a second longer to turn off
 
 ### Blockers/Questions
 
@@ -192,6 +192,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
   - `textFiles.ts` — read any encoding, save safely (temp file + rename). Scripts and settings go through here
   - `unsaved.ts` — is there unsaved code in the window? Quit and update check it
   - `runner.ts` — start/stop AutoHotkey processes
+  - `successor.ts` — find or end the new process a script starts when it uses `Reload`
   - `ahkExes.ts` — find the v1/v2 AutoHotkey exes
   - `detectVersion.ts` — v1/v2 detection
   - `validateV2.ts` — load-only v2 check for scripts the rules can't place
@@ -271,7 +272,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 - No Express, no API server, no ports. Everything goes through IPC.
 - Script **code** lives in `.ahk` files. Script **settings** (on/off, startup, version override) live in `settings.json` in Electron's `userData` folder.
 - The file name is the script's ID.
-- Running scripts are tracked by PID in the main process.
+- Running scripts are tracked by process (`runner.ts`), also after a `Reload`.
 - Evie is a beginner: explain new concepts in 1-2 lines, small steps only.
 
 ---
@@ -291,6 +292,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 - Script encodings: older scripts may be ANSI or UTF-16. Always read with `readText` and save with `saveText` (`textFiles.ts`), never `readFile(…, 'utf8')`. Saving keeps UTF-16; the rest becomes UTF-8, with a BOM if the code has letters like é (AHK v1 needs the BOM).
 - Change settings only through `changeSettings` in `settings.ts` (one at a time). Load + save by hand loses changes.
 - Stopping a script ends only the script, never programs it opened (no `taskkill /T`): that would close the user's browser or Word.
+- `Reload` makes AutoHotkey start a new process and end the old one. `successor.ts` finds it by `/restart`, the script path and our `no-tray-icon.ahk` in the command line, so copies opened outside the app are never touched.
 - Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.
 - Edited-while-running is spotted by comparing the file's modified time to the time it was started (`runner.ts`).
 - A script can be edited outside the app. Re-read files on focus or watch the folder.

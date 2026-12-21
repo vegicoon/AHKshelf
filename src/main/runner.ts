@@ -5,10 +5,20 @@ import type { AhkVersion, RunnerState } from '../shared/types'
 import { findAhkExes } from './ahkExes'
 import { resourcePath } from './resources'
 import { runVersion, scriptPath } from './scripts'
+import { endReloaded, endReloadedNow, findReloaded, isAlive } from './successor'
 
-// Running scripts, tracked by script ID → the AutoHotkey process
-// and the file's "last modified" time when it started (to spot edits).
-const running = new Map<string, { child: ChildProcess; fileTime: number }>()
+/** One running script. */
+interface Run {
+  pid: number
+  fileTime: number // the file's "last modified" time when it started (to spot edits)
+  stopping: boolean // we asked it to stop
+  reloaded: boolean // it used Reload, so this is (or we're looking for) a process it started itself
+  end: () => void // ends the process right away
+  done: Promise<void> // settles once it's off the list
+}
+const running = new Map<string, Run>() // script ID → its process
+// Clean-ups after a stop, in case the script reloaded at that very moment
+const cleanups = new Map<string, Promise<void>>()
 // Last error per script (e.g. a syntax error), shown on its card.
 const errors = new Map<string, string>()
 
@@ -62,6 +72,7 @@ export function startScript(id: string): Promise<RunnerState> {
 
 async function start(id: string): Promise<RunnerState> {
   if (running.has(id)) return getRunnerState()
+  await cleanups.get(id) // or it could end the copy we're about to start
   errors.delete(id)
 
   let path: string
@@ -107,20 +118,80 @@ async function start(id: string): Promise<RunnerState> {
 
   child.on('error', (e) => {
     if (child.pid !== undefined) return // it did start; this is a failed stop, see stop()
-    if (running.get(id)?.child === child) running.delete(id)
     errors.set(id, `Could not start AutoHotkey: ${e.message}`)
     notify()
   })
-  child.on('exit', (code) => {
-    if (running.get(id)?.child === child) running.delete(id)
-    // Show just the file name, not the whole path
-    if (code && stderr.trim()) errors.set(id, stderr.split(path).join(id).trim().slice(0, 500))
-    notify()
-  })
-
-  running.set(id, { child, fileTime: startedWith })
+  if (child.pid !== undefined) {
+    const exited = new Promise<boolean>((resolve) => {
+      child.on('exit', (code) => {
+        // Show just the file name, not the whole path
+        if (code && stderr.trim()) errors.set(id, stderr.split(path).join(id).trim().slice(0, 500))
+        resolve(code === 0 || code === null) // Reload ends the old process without an error code
+      })
+    })
+    track(id, { pid: child.pid, fileTime: startedWith, reloaded: false, end: () => child.kill() }, exited)
+  }
   notify()
   return getRunnerState()
+}
+
+/**
+ * Put a process on the list until it ends. If it reloaded itself, carry on with the new process.
+ * exited: settles when it ends, with false if it can't have been a reload.
+ */
+function track(id: string, info: Pick<Run, 'pid' | 'fileTime' | 'reloaded' | 'end'>, exited: Promise<boolean>): void {
+  const path = scriptPath(id)
+  const run: Run = { ...info, stopping: false, done: Promise.resolve() }
+  const off = (): void => {
+    running.delete(id)
+    notify()
+  }
+  run.done = exited.then(async (maybeReload) => {
+    if (quitting) return
+    if (run.stopping) {
+      cleanUp(id, path)
+      return off()
+    }
+    if (!maybeReload) return off()
+    // Stays on the list while we look, so a second copy can't be started in between
+    run.reloaded = true
+    const next = await findReloaded(path)
+    if (quitting) return
+    if (run.stopping) cleanUp(id, path)
+    else if (next !== null) {
+      track(id, { pid: next, fileTime: fileTime(id), reloaded: true, end: () => endProcess(next) }, untilGone(next))
+      return notify()
+    }
+    off()
+  })
+  running.set(id, run)
+}
+
+/** End a copy that a reload may have started just as we stopped the script. */
+function cleanUp(id: string, path: string): void {
+  const job = endReloaded(path).then(() => {
+    cleanups.delete(id)
+  })
+  cleanups.set(id, job)
+}
+
+function endProcess(pid: number): void {
+  try {
+    process.kill(pid)
+  } catch {
+    // already gone, or Windows won't allow it: stop() notices when it's still there
+  }
+}
+
+/** For a process we didn't start ourselves: look every half second if it's still there. */
+function untilGone(pid: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setInterval(() => {
+      if (isAlive(pid)) return
+      clearInterval(timer)
+      resolve(true)
+    }, 500)
+  })
 }
 
 /** Stop a running script. Waits until the process is really gone. */
@@ -133,13 +204,14 @@ export function stopScript(id: string): Promise<RunnerState> {
 
 /** Returns false if Windows couldn't end it. Then it stays "on", because it really is still running. */
 async function stop(id: string): Promise<boolean> {
-  const child = running.get(id)?.child
-  if (!child) return true
-  const gone = new Promise<true>((r) => child.once('exit', () => r(true))) // start() takes it off the list
+  const run = running.get(id)
+  if (!run) return true
+  run.stopping = true
   // Windows: ends the process right away. Only the script itself, not programs it opened:
   // those are the user's (a script may have opened their browser or Word).
-  child.kill()
-  const stopped = await Promise.race([gone, new Promise<false>((r) => setTimeout(() => r(false), 3000))])
+  run.end()
+  const stopped = await Promise.race([run.done.then(() => true), new Promise<false>((r) => setTimeout(() => r(false), 6000))])
+  if (!stopped) run.stopping = false
   if (!stopped) errors.set(id, "Windows couldn't stop this script, so it's still running. Try again, or end it in Task Manager.")
   notify()
   return stopped
@@ -158,6 +230,11 @@ export function forgetError(id: string): void {
 /** Stop everything we started. Called when the app quits, so no scripts are left orphaned. */
 export function stopAll(): void {
   quitting = true
-  for (const { child } of running.values()) child.kill()
+  const check = new Set(cleanups.keys())
+  for (const [id, run] of running) {
+    run.end()
+    if (run.reloaded) check.add(id)
+  }
   running.clear()
+  for (const id of check) endReloadedNow(scriptPath(id))
 }
