@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { RunnerState, Script, ScriptList } from '../../shared/types'
+import type { RunnerState, Script, ScriptList, UpdateState } from '../../shared/types'
 import { NewScriptDialog } from './components/NewScriptDialog'
 import { ScriptCard } from './components/ScriptCard'
 import { ScriptEditor } from './components/ScriptEditor'
@@ -29,6 +29,50 @@ export default function App() {
     window.api.runner.state().then(setRunner)
     return window.api.runner.onChange(setRunner)
   }, [])
+
+  // Once per launch: say if an AutoHotkey version is missing (step 10)
+  const ahkChecked = useRef(false)
+  useEffect(() => {
+    if (!runner || ahkChecked.current) return
+    ahkChecked.current = true
+    const missing = [!runner.exes.v1 && 'v1', !runner.exes.v2 && 'v2'].filter(Boolean)
+    if (missing.length) {
+      notify(
+        'error',
+        `AutoHotkey ${missing.join(' and ')} ${missing.length > 1 ? "aren't" : "isn't"} installed, so ${
+          missing.length > 1 ? 'those' : missing[0]
+        } scripts can't run. Get it from autohotkey.com, then press Refresh.`,
+        { label: 'Open autohotkey.com', run: () => window.api.app.openAhkWebsite() }
+      )
+    }
+  }, [runner, notify])
+
+  // Updates (installed app only): "Update available" lands in the bell with a button
+  const [version, setVersionText] = useState('')
+  useEffect(() => {
+    window.api.app.version().then(setVersionText)
+    let last = ''
+    const onUpdate = (u: UpdateState) => {
+      const key = `${u.status}:${u.version}`
+      if (key === last) return
+      last = key
+      if (u.status === 'available') {
+        notify('info', `Update available: AHK Canvas ${u.version}.`, {
+          label: 'Download and restart',
+          run: () => window.api.update.download()
+        })
+      } else if (u.status === 'downloading' && u.percent === 0) {
+        notify('info', `Downloading ${u.version}… AHK Canvas restarts by itself when it's done.`)
+      } else if (u.status === 'error') {
+        notify('error', `The update didn't download: ${u.message ?? 'unknown error'}`, {
+          label: 'Try again',
+          run: () => window.api.update.download()
+        })
+      }
+    }
+    window.api.update.state().then(onUpdate)
+    return window.api.update.onChange(onUpdate)
+  }, [notify])
 
   // A new script error (e.g. it crashed, or AHK isn't installed) also goes to notifications
   const seenErrors = useRef<Record<string, string>>({})
@@ -189,6 +233,12 @@ export default function App() {
           <p className="mb-1.5 font-medium text-slate-200">AutoHotkey</p>
           <p className="text-muted">v1: {runner ? (runner.exes.v1 ? '✓ installed' : '✕ not found') : '…'}</p>
           <p className="text-muted">v2: {runner ? (runner.exes.v2 ? '✓ installed' : '✕ not found') : '…'}</p>
+          {runner && (!runner.exes.v1 || !runner.exes.v2) && (
+            <button type="button" className="link-muted mt-1 underline" onClick={() => window.api.app.openAhkWebsite()}>
+              Get AutoHotkey
+            </button>
+          )}
+          {version && <p className="mt-2 text-[11px] text-slate-500">AHK Canvas {version}</p>}
         </div>
       </aside>
 

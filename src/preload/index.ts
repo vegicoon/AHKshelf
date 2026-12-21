@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Api, RunnerState } from '../shared/types'
+import type { Api, RunnerState, UpdateState } from '../shared/types'
 
 // The only door between the React UI and Electron.
 // New IPC methods get added here (and in src/main/ipc.ts + src/shared/types.ts).
@@ -23,7 +23,18 @@ const api: Api = {
   },
   app: {
     getLaunchAtStartup: () => ipcRenderer.invoke('app:getLaunchAtStartup'),
-    setLaunchAtStartup: (on) => ipcRenderer.invoke('app:setLaunchAtStartup', on)
+    setLaunchAtStartup: (on) => ipcRenderer.invoke('app:setLaunchAtStartup', on),
+    version: () => ipcRenderer.invoke('app:version'),
+    openAhkWebsite: () => ipcRenderer.invoke('app:openAhkWebsite')
+  },
+  update: {
+    state: () => ipcRenderer.invoke('update:state'),
+    download: () => ipcRenderer.invoke('update:download'),
+    onChange: (fn) => {
+      const listener = (_e: Electron.IpcRendererEvent, state: UpdateState) => fn(state)
+      ipcRenderer.on('update:changed', listener)
+      return () => ipcRenderer.removeListener('update:changed', listener)
+    }
   },
   runner: {
     state: () => ipcRenderer.invoke('runner:state'),

@@ -2,6 +2,7 @@ import { app, BrowserWindow, Menu } from 'electron'
 import { join } from 'node:path'
 import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
+import { startUpdateCheck } from './updater'
 import { stopAll } from './runner'
 import { launchedAtLogin, startStartupScripts } from './startup'
 import { createTray, tellHiddenToTray } from './tray'
@@ -76,6 +77,7 @@ function start(): void {
   win = createWindow()
   createTray(showWindow, quit)
   startStartupScripts() // scripts with "Run at startup" on
+  startUpdateCheck() // installed app only
 }
 
 // Any quit (tray menu, Windows shutdown) stops every script we started: no orphaned AHK processes.

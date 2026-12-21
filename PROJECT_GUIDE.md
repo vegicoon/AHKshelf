@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Canvas |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Fresh rebuild. Step 8 done (v1 → v2 upgrade) |
+| Status | Step 10 done: Windows installer + auto-update. Steps 1–10 complete |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -21,7 +21,7 @@ Style rule: short bullets. No walls of text.
 | Package manager | npm |
 | Dev command | `npm run dev` |
 | Build tool | electron-vite (builds main, preload, renderer) |
-| Build command | `npm run build` → `out/` (package: `npm run package`, step 10) |
+| Build command | `npm run build` → `out/`; installer: `npm run package` → `dist\AHK-Canvas-Setup-<version>.exe`; release: `npm run release` |
 | Typecheck | `npm run typecheck` |
 | Node | 20.19+ or 22.12+ (Vite 8 needs it) |
 | Branch | `rebuild` on github.com/vegicoon/ahkCanvas |
@@ -31,16 +31,17 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: dark purple glass design with a sidebar` (not pushed; 9.2, 9.3, 9.5+9.6 commits also unpushed)
-- Build step (1-10): 9.4 (step 9 list done)
+- Commit/PR: `feat: Windows installer with auto-update` (not pushed)
+- Build step (1-10): 10
 - What changed (1-3 lines):
-  - `index.css` = the design system (dark bg glow, glass, pills, boxes); components use those classes
-  - App: sidebar + main glass panel + filters; editor/diff in glass frames; Monaco `ahk-dark` theme
+  - `electron-builder.yml`, `build/installer.nsh` (keeps scripts), `npm run package` / `npm run release`
+  - `updater.ts` + IPC `update:*`, `app:version`, `app:openAhkWebsite`; notifications can carry a button
+  - AutoHotkey-missing notice; version + "Get AutoHotkey" in the sidebar
 - User-visible impact:
-  - Whole app is dark purple glass; sidebar filters show only running or startup scripts
+  - One-click installer, no admin; updates arrive in the 🔔 with Download and restart
 - Known risk/regression:
-  - None
-  - Step 10 (packaging) must ship `resources/converter` and `resources/no-tray-icon.ahk` as extraResources
+  - Unsigned: Windows SmartScreen may warn on first run ("More info" → "Run anyway")
+  - No release published yet, so the update check finds nothing until one is
 
 ### Blockers/Questions
 
@@ -49,8 +50,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 9: QoL + extra features, sub-steps 9.1–9.6 in the Build Plan (all done; ask Evie for more QoL or move to step 10)
-  - Step 10: package with electron-builder (include converter + icon; maybe admin terminal)
+  - Publish the first release (Evie: token + `npm run release`, see Publishing a Release)
 
 ---
 
@@ -147,13 +147,36 @@ Each step is small and testable. Finish + commit one before the next.
   - [x] **9.4 Design flavor** — dark purple glass look from her reference: sidebar (New script, filters All / Running / Run at startup, Tools, AHK status), glass cards, pill buttons, dark Monaco theme `ahk-dark`. All colors live in `index.css` (`.glass`, `.card`, `.btn-*`, `.box-*`, ...)
   - [x] **9.5 Notifications button** — bell in the header with an unread count; every notice pops up briefly (toast) and lands in the bell list (created, saved, deleted, upgraded, script errors). `src/renderer/src/notifications.tsx` (`useNotify().notify(kind, text)`)
   - [x] **9.6 Refresh feedback** — Refresh button says "Refreshed: N scripts found." (the quiet focus refresh stays quiet)
-- [ ] **10. Package it** — Windows installer
+- [x] **10. Package it** — Windows installer + auto-update
+  - electron-builder NSIS, `electron-builder.yml`: one-click, **per-user** (`%LOCALAPPDATA%\Programs\ahk-canvas`) → no admin, scripts folder writable; unsigned
+  - `build/installer.nsh` (`customRemoveFiles`): uninstall **and update** keep `<install>\scripts` (default would delete the whole folder)
+  - `extraResources`: `converter/`, `no-tray-icon.ahk`; `files` includes `resources/icon.png`
+  - Start-with-Windows entry points at the installed exe (`"…\AHK Canvas.exe" --hidden`)
+  - AutoHotkey missing → error notice once per launch with **Open autohotkey.com** (main page only) + sidebar link
+  - `src/main/updater.ts` (electron-updater, GitHub Releases): checks 5 s after start (installed only) → 🔔 "Update available" + **Download and restart** → silent install, reopens
+  - Tested end to end: install, scripts next to exe, Run entry, real update 0.1.0 → 0.1.1 (local test server), uninstall keeps scripts
+
+---
+
+## Publishing a Release (auto-update)
+
+Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship a new version:
+
+1. Bump `"version"` in `package.json` (e.g. `0.1.0` → `0.1.1`), commit, push.
+2. One time: make a GitHub token (Settings → Developer settings → Fine-grained token, repo `ahkCanvas`, **Contents: Read and write**). Never commit it.
+3. In PowerShell in the project folder: `$env:GH_TOKEN = "<token>"` then `npm run release`.
+   - Builds the installer and uploads `AHK-Canvas-Setup-<version>.exe`, `.blockmap` and `latest.yml` to a **draft** release.
+4. On GitHub → Releases → open the draft → **Publish release**. Installed apps see it next time they start.
+- First install for anyone: download `AHK-Canvas-Setup-<version>.exe` from the Releases page.
+- Don't delete `latest.yml` from a release: the updater reads it.
 
 ---
 
 ## Folder Map
 
 - `electron.vite.config.ts` — build setup for all 3 parts
+- `electron-builder.yml` — installer settings (NSIS, per-user, publish to GitHub)
+- `build/installer.nsh` — uninstall/update keeps the scripts folder
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
   - `notifications.tsx` — notify() + toasts + bell (all notices go through here)
 - `resources/icon.png` — app + tray icon
@@ -172,6 +195,7 @@ Each step is small and testable. Finish + commit one before the next.
   - `settings.ts` — load/save `settings.json`
   - `upgrade.ts` — v1 → v2 convert preview + apply with backup
   - `resources.ts` — `resourcePath()` for files in /resources (dev + packaged)
+  - `updater.ts` — auto-update (check at start, download on click, restart)
   - `checkV2.ts` — load code with v2 `/Validate` and collect errors + warnings
   - `startup.ts` — Windows login item + start "Run at startup" scripts
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
@@ -249,6 +273,12 @@ Each step is small and testable. Finish + commit one before the next.
 ---
 
 ## Common Pitfalls
+
+- **Installer deletes its folder** on uninstall and on every auto-update unless `build/installer.nsh` keeps `scripts`. Never remove that macro.
+- Installed app scripts live in `%LOCALAPPDATA%\Programs\ahk-canvas\scripts` (not the repo's `scripts/`). Use **Open scripts folder** to copy scripts in.
+- Dev copy and installed copy share `%APPDATA%\ahk-canvas` (same package name): same `settings.json`, and only one can run at a time (single-instance lock). Test installs with `AHK_CANVAS_SETTINGS` + `AHK_CANVAS_PROFILE`.
+- Renderer packages (react, monaco) are **devDependencies**: vite bundles them. Only main-process packages (electron-updater) go in `dependencies`, or the installer grows.
+- Building an installer into a very long output path made makensis fail; build into `dist/` (git-ignored).
 
 - Decided: quitting the app (tray **Quit**, or Windows shutdown) stops the AHK processes it started (`before-quit` → `stopAll`). Closing the window does NOT quit.
 - Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.

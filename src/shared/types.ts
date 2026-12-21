@@ -91,6 +91,13 @@ export interface Api {
   app: {
     getLaunchAtStartup: () => Promise<boolean> // IPC: app:getLaunchAtStartup
     setLaunchAtStartup: (on: boolean) => Promise<boolean> // IPC: app:setLaunchAtStartup → the real new value
+    version: () => Promise<string> // IPC: app:version
+    openAhkWebsite: () => Promise<void> // IPC: app:openAhkWebsite (https://www.autohotkey.com)
+  }
+  update: {
+    state: () => Promise<UpdateState> // IPC: update:state
+    download: () => Promise<void> // IPC: update:download (then it restarts by itself)
+    onChange: (fn: (state: UpdateState) => void) => () => void // event: update:changed; returns unsubscribe
   }
   runner: {
     state: () => Promise<RunnerState> // IPC: runner:state
@@ -99,4 +106,12 @@ export interface Api {
     restart: (id: string) => Promise<RunnerState> // IPC: runner:restart (stop, then start with the new code)
     onChange: (fn: (state: RunnerState) => void) => () => void // event: runner:changed. Returns "unsubscribe"
   }
+}
+
+/** Auto-update progress (installed app only). */
+export interface UpdateState {
+  status: 'idle' | 'available' | 'downloading' | 'ready' | 'error'
+  version?: string // the new version
+  percent?: number // while downloading
+  message?: string // when status = error
 }

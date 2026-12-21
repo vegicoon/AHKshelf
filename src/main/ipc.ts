@@ -1,10 +1,11 @@
-import { BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { getRunnerState, onRunnerChange, restartScript, runnerChanged, startScript, stopScript } from './runner'
 import { createScript, getScriptsFolder, listScripts, readScript, saveScript, scriptPath } from './scripts'
 import { removeScriptSettings, setRunAtStartup, setVersionOverride } from './settings'
 import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
 import { checkV2Code } from './checkV2'
+import { downloadUpdate, getUpdateState } from './updater'
 import { applyUpgrade, previewUpgrade } from './upgrade'
 
 // Every IPC channel lives here. Name them "area:action".
@@ -49,6 +50,12 @@ export function registerIpc(): void {
 
   ipcMain.handle('app:getLaunchAtStartup', () => getLaunchAtStartup())
   ipcMain.handle('app:setLaunchAtStartup', (_e, on: boolean) => setLaunchAtStartup(on))
+  ipcMain.handle('app:version', () => app.getVersion())
+  // Fixed address only: the page can't ask us to open anything else
+  ipcMain.handle('app:openAhkWebsite', () => shell.openExternal('https://www.autohotkey.com'))
+
+  ipcMain.handle('update:state', () => getUpdateState())
+  ipcMain.handle('update:download', () => downloadUpdate())
 
   ipcMain.handle('runner:state', () => getRunnerState())
   ipcMain.handle('runner:start', (_e, id: string) => startScript(id))

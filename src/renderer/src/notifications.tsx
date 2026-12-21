@@ -5,17 +5,23 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 export type NoteKind = 'success' | 'info' | 'error'
 
+export interface NoteAction {
+  label: string
+  run: () => void
+}
+
 export interface Note {
   id: number
   kind: NoteKind
   text: string
   time: Date
+  action?: NoteAction // optional button, e.g. "Download and restart"
 }
 
 interface NotesApi {
   notes: Note[]
   unread: number
-  notify: (kind: NoteKind, text: string) => void
+  notify: (kind: NoteKind, text: string, action?: NoteAction) => void
   markAllRead: () => void
   clear: () => void
 }
@@ -30,8 +36,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Note[]>([])
   const nextId = useRef(1)
 
-  const notify = useCallback((kind: NoteKind, text: string) => {
-    const note: Note = { id: nextId.current++, kind, text, time: new Date() }
+  const notify = useCallback((kind: NoteKind, text: string, action?: NoteAction) => {
+    const note: Note = { id: nextId.current++, kind, text, time: new Date(), action }
     setNotes((n) => [note, ...n].slice(0, MAX_NOTES))
     setUnread((u) => u + 1)
     setToasts((t) => [...t, note].slice(-3))
@@ -56,7 +62,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div key={t.id} role="status" className={`toast toast-${t.kind}`}>
             <NoteIcon kind={t.kind} />
-            <span className="flex-1">{t.text}</span>
+            <span className="flex-1">
+              {t.text}
+              {t.action && <ActionButton action={t.action} />}
+            </span>
           </div>
         ))}
       </div>
@@ -68,6 +77,14 @@ export function useNotify() {
   const ctx = useContext(NotesContext)
   if (!ctx) throw new Error('useNotify must be inside NotificationsProvider')
   return ctx
+}
+
+function ActionButton({ action }: { action: NoteAction }) {
+  return (
+    <button type="button" onClick={action.run} className="btn btn-primary btn-small mt-1.5 flex">
+      {action.label}
+    </button>
+  )
 }
 
 function NoteIcon({ kind }: { kind: NoteKind }) {
@@ -132,7 +149,10 @@ export function NotificationBell() {
               {notes.map((n) => (
                 <li key={n.id} className="flex items-start gap-2 rounded-lg px-2 py-2 text-sm hover:bg-white/5">
                   <NoteIcon kind={n.kind} />
-                  <span className="flex-1 break-words whitespace-pre-wrap">{n.text}</span>
+                  <span className="flex-1 break-words whitespace-pre-wrap">
+                    {n.text}
+                    {n.action && <ActionButton action={n.action} />}
+                  </span>
                   <time className="shrink-0 text-xs text-muted">{formatTime(n.time)}</time>
                 </li>
               ))}

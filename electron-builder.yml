@@ -1,0 +1,28 @@
+# Windows installer (step 10). Build with: npm run package  →  dist\AHK-Canvas-Setup-<version>.exe
+appId: io.github.vegicoon.ahkcanvas
+productName: AHK Canvas
+directories:
+  output: dist # git-ignored (installers are big)
+  buildResources: build
+files:
+  - out/**/*
+  - resources/icon.png # window + tray icon (loaded from inside the app)
+  - package.json
+extraResources: # copied next to the app as plain files (AutoHotkey must read them)
+  - from: resources/converter
+    to: converter
+  - from: resources/no-tray-icon.ahk
+    to: no-tray-icon.ahk
+win:
+  target: nsis
+  icon: resources/icon.png
+nsis:
+  oneClick: true # no wizard: click, it installs, it opens
+  perMachine: false # per-user install (%LOCALAPPDATA%\Programs) → no admin needed, scripts folder is writable
+  deleteAppDataOnUninstall: false
+  artifactName: AHK-Canvas-Setup-${version}.${ext}
+  include: build/installer.nsh # keeps the scripts folder on uninstall + update
+publish: # auto-update reads releases from here
+  provider: github
+  owner: vegicoon
+  repo: ahkCanvas
