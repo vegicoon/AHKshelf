@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { mkdir, readdir, readFile, stat } from 'node:fs/promises'
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Script, ScriptList } from '../shared/types'
 
@@ -15,6 +15,12 @@ export function getScriptsFolder(): string {
   return join(appFolder, 'scripts')
 }
 
+/** New scripts start with this. */
+const NEW_SCRIPT_TEMPLATE = `; Describe what this script does here
+#Requires AutoHotkey v2.0
+
+`
+
 /** Find the first comment line (";" style) to use as a short description. */
 function firstComment(code: string): string {
   for (const raw of code.split(/\r?\n/).slice(0, 30)) {
@@ -25,6 +31,17 @@ function firstComment(code: string): string {
     }
   }
   return ''
+}
+
+/**
+ * Turn a script ID (its file name) into a full path.
+ * Refuses anything that isn't a plain "name.ahk" so the UI can't reach other folders.
+ */
+function pathForId(id: string): string {
+  if (!/^[^\\/:*?"<>|]+\.ahk$/i.test(id) || id.startsWith('.')) {
+    throw new Error(`Not a valid script name: ${id}`)
+  }
+  return join(getScriptsFolder(), id)
 }
 
 /** List every .ahk file in the scripts folder (creates the folder if missing). */
@@ -52,4 +69,34 @@ export async function listScripts(): Promise<ScriptList> {
 
   scripts.sort((a, b) => a.name.localeCompare(b.name))
   return { folder, scripts }
+}
+
+/** Read one script's code. */
+export async function readScript(id: string): Promise<string> {
+  return readFile(pathForId(id), 'utf8')
+}
+
+/** Save code back to the script's file. Only saves files that already exist. */
+export async function saveScript(id: string, code: string): Promise<void> {
+  const path = pathForId(id)
+  await stat(path) // throws if the file is gone
+  await writeFile(path, code, 'utf8')
+}
+
+/** Make a new script file. Returns its ID. Fails if the name is taken. */
+export async function createScript(name: string): Promise<string> {
+  const clean = name.trim().replace(/\.ahk$/i, '')
+  if (!clean) throw new Error('Please type a name.')
+  const id = `${clean}.ahk`
+  const path = pathForId(id)
+  await mkdir(getScriptsFolder(), { recursive: true })
+  try {
+    await writeFile(path, NEW_SCRIPT_TEMPLATE, { encoding: 'utf8', flag: 'wx' }) // wx = fail if exists
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'EEXIST') {
+      throw new Error(`A script called "${clean}" already exists.`)
+    }
+    throw e
+  }
+  return id
 }

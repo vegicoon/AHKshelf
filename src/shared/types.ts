@@ -22,6 +22,9 @@ export interface Api {
   }
   scripts: {
     list: () => Promise<ScriptList> // IPC: scripts:list
+    read: (id: string) => Promise<string> // IPC: scripts:read → the file's code
+    save: (id: string, code: string) => Promise<void> // IPC: scripts:save
+    create: (name: string) => Promise<string> // IPC: scripts:create → new script's id
     openFolder: () => Promise<void> // IPC: scripts:openFolder
   }
 }

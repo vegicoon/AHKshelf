@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ScriptList } from '../../shared/types'
+import { NewScriptDialog } from './components/NewScriptDialog'
 import { ScriptCard } from './components/ScriptCard'
+import { ScriptEditor } from './components/ScriptEditor'
 import { Button } from './components/ui/Button'
 
 export default function App() {
   const [list, setList] = useState<ScriptList | null>(null)
   const [error, setError] = useState('')
+  const [editingId, setEditingId] = useState<string | null>(null) // script open in the editor
+  const [showNew, setShowNew] = useState(false)
 
   const refresh = useCallback(async () => {
     try {
@@ -24,10 +28,25 @@ export default function App() {
     return () => window.removeEventListener('focus', refresh)
   }, [refresh])
 
+  if (editingId) {
+    return (
+      <ScriptEditor
+        scriptId={editingId}
+        onClose={() => {
+          setEditingId(null)
+          refresh()
+        }}
+      />
+    )
+  }
+
   return (
     <main className="mx-auto max-w-6xl p-6">
       <header className="mb-6 flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-bold">AHK Canvas</h1>
+        <Button variant="primary" onClick={() => setShowNew(true)}>
+          + New script
+        </Button>
         <Button onClick={refresh}>Refresh</Button>
         <Button onClick={() => window.api.scripts.openFolder()}>Open scripts folder</Button>
       </header>
@@ -38,7 +57,7 @@ export default function App() {
         <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-slate-500">
           <p className="font-medium">No scripts yet.</p>
           <p className="mt-1 text-sm">
-            Put some <code>.ahk</code> files in <code>{list.folder}</code>
+            Click <b>+ New script</b>, or put <code>.ahk</code> files in <code>{list.folder}</code>
           </p>
         </div>
       )}
@@ -50,10 +69,20 @@ export default function App() {
           </p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
             {list.scripts.map((s) => (
-              <ScriptCard key={s.id} script={s} />
+              <ScriptCard key={s.id} script={s} onOpen={() => setEditingId(s.id)} />
             ))}
           </div>
         </>
+      )}
+
+      {showNew && (
+        <NewScriptDialog
+          onCancel={() => setShowNew(false)}
+          onCreated={(id) => {
+            setShowNew(false)
+            setEditingId(id)
+          }}
+        />
       )}
     </main>
   )

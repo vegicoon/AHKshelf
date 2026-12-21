@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Canvas |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Fresh rebuild. Step 2 done (script cards) |
+| Status | Fresh rebuild. Step 3 done (create + edit) |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -31,15 +31,17 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-20
-- Commit/PR: `feat: show scripts as cards` (not pushed)
-- Build step (1-9): 2
+- Commit/PR: `feat: create and edit scripts in a code editor` (not pushed)
+- Build step (1-9): 3
 - What changed (1-3 lines):
-  - `src/main/scripts.ts` lists `.ahk` files; `ipc.ts` adds `scripts:list` + `scripts:openFolder`
-  - UI: `ScriptCard`, shared `ui/Button`, Tailwind set up
+  - IPC `scripts:read`, `scripts:save`, `scripts:create` (names checked: plain `name.ahk` only)
+  - Monaco editor runs offline (`src/renderer/src/monaco/`), simple AHK v1+v2 highlighting
+  - New shared `ui/Dialog`; `ui/Button` has a `primary` variant
 - User-visible impact:
-  - Cards for every `.ahk` in the scripts folder; empty state shows the folder path
+  - Click a card to edit, Ctrl+S to save, **+ New script** to make one
 - Known risk/regression:
-  - Only top-level files are read (no subfolders yet)
+  - Files are read/written as UTF-8. An old ANSI-encoded v1 script with accents may show odd characters
+  - Renderer bundle is ~6 MB (Monaco). Fine for a desktop app
 
 ### Blockers/Questions
 
@@ -48,7 +50,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 3: create + edit with Monaco
+  - Step 4: real on/off (start/stop AutoHotkey)
 
 ---
 
@@ -114,7 +116,7 @@ Each step is small and testable. Finish + commit one before the next.
 
 - [x] **1. Bare window** — Electron + React app opens and shows "Hello"
 - [x] **2. Script cards** — read `.ahk` files from the scripts folder, show as cards
-- [ ] **3. Create + edit** — code editor (Monaco), save back to the file
+- [x] **3. Create + edit** — code editor (Monaco), save back to the file
 - [ ] **4. Real on/off** — start/stop AutoHotkey for a script
 - [ ] **5. v1/v2 badges** — detection rules above, badge on each card
 - [ ] **6. Start with Windows** — two separate switches:
@@ -143,8 +145,9 @@ Each step is small and testable. Finish + commit one before the next.
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
 - `src/renderer/` — React UI
   - `App.tsx` — main page
-  - `components/` — ScriptCard, Editor, VersionBadge, UpgradeDiff, Settings
-  - `components/ui/` — shared buttons, dialogs, inputs
+  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog (later: VersionBadge, UpgradeDiff, Settings)
+  - `monaco/` — offline Monaco setup + AHK syntax colors
+  - `components/ui/` — shared Button, Dialog
 - `src/shared/types.ts` — types used by both sides (Script, Settings)
 
 ---
@@ -180,9 +183,11 @@ Each step is small and testable. Finish + commit one before the next.
 - App window opens with `npm run dev`
 - Script cards: name, first `;` comment as description, last edited, size
 - Refresh button, Open scripts folder button, auto re-read on window focus
+- Click a card → Monaco code editor with AHK colors; Save button + Ctrl+S; warns on unsaved Back
+- **+ New script** → name dialog → new `.ahk` from a v2 template, opens in the editor
 
 ### Planned
-- [ ] Create / edit / delete
+- [ ] Delete (and rename) scripts
 - [ ] Real on/off
 - [ ] v1/v2 badges
 - [ ] Launch AHK Canvas at Windows startup (app setting)
@@ -210,6 +215,8 @@ Each step is small and testable. Finish + commit one before the next.
 - AHK v1 and v2 may both be installed. Always pick the exe by the detected version.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.
 - Packaging on Windows may need an admin terminal (code-sign tool extraction failed last time).
+- Test with copies: set `AHK_CANVAS_SCRIPTS` to a temp folder so real scripts aren't touched.
+- `monaco-editor` pins an old `dompurify`; `overrides` in package.json forces the patched one.
 - `scripts/*.ahk` are the user's own files: git-ignored, never delete them.
 - `dist`/`dist_electron`/`out` build folders go in `.gitignore` (a 154MB exe once broke a push).
 - If `npm run dev` says "Electron uninstall", the Electron download was skipped. Run `npm install` again (the `postinstall` script downloads it).

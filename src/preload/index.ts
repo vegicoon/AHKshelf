@@ -10,6 +10,9 @@ const api: Api = {
   },
   scripts: {
     list: () => ipcRenderer.invoke('scripts:list'),
+    read: (id) => ipcRenderer.invoke('scripts:read', id),
+    save: (id, code) => ipcRenderer.invoke('scripts:save', id, code),
+    create: (name) => ipcRenderer.invoke('scripts:create', name),
     openFolder: () => ipcRenderer.invoke('scripts:openFolder')
   }
 }
