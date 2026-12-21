@@ -8,8 +8,22 @@
   StrCpy $keepScripts "0"
   SetOutPath $TEMP ; step out of the folder so it can be removed
 
+  ; Leftover from an interrupted run (normally absent). It may be the only copy of the scripts,
+  ; so never delete it: put it back, or if there's a scripts folder again, keep it under another name.
+  ${if} ${FileExists} "$INSTDIR.scripts-keep\*.*"
+    ${if} ${FileExists} "$INSTDIR\scripts\*.*"
+      StrCpy $R8 1
+      ${doWhile} ${FileExists} "$INSTDIR.scripts-rescued-$R8\*.*"
+        IntOp $R8 $R8 + 1
+      ${loop}
+      Rename "$INSTDIR.scripts-keep" "$INSTDIR.scripts-rescued-$R8"
+    ${else}
+      CreateDirectory "$INSTDIR"
+      Rename "$INSTDIR.scripts-keep" "$INSTDIR\scripts"
+    ${endif}
+  ${endif}
+
   ${if} ${FileExists} "$INSTDIR\scripts\*.*"
-    RMDir /r "$INSTDIR.scripts-keep" ; leftover from an interrupted run (normally absent)
     ClearErrors
     Rename "$INSTDIR\scripts" "$INSTDIR.scripts-keep"
     ${if} ${Errors}
@@ -22,8 +36,19 @@
   RMDir /r $INSTDIR
 
   ${if} $keepScripts == "1"
-    CreateDirectory "$INSTDIR"
-    Rename "$INSTDIR.scripts-keep" "$INSTDIR\scripts"
+    ; Another program (e.g. a virus scanner) can hold the folder for a moment: try for 10 seconds
+    ${for} $R8 1 40
+      CreateDirectory "$INSTDIR"
+      ClearErrors
+      Rename "$INSTDIR.scripts-keep" "$INSTDIR\scripts"
+      ${ifNot} ${Errors}
+        ${exitFor}
+      ${endif}
+      Sleep 250
+    ${next}
+    ${if} ${FileExists} "$INSTDIR.scripts-keep\*.*"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Your scripts are safe, but couldn't be moved back. You'll find them here:$\r$\n$INSTDIR.scripts-keep$\r$\n$\r$\nCopy them into:$\r$\n$INSTDIR\scripts" /SD IDOK
+    ${endif}
   ${endif}
 !macroend
 

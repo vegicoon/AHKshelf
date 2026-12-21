@@ -31,13 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: don't lose unsaved code when quitting or updating`
+- Commit/PR: `fix: installer never deletes a stranded copy of the scripts`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `src/main/unsaved.ts`: the editor and upgrade screen report unsaved edits (`editor:unsaved`)
-  - An update waits until the code is saved; Quit asks first
+  - `build/installer.nsh`: putting `scripts` back is retried for 10 seconds, and says where they are if it fails
+  - A leftover `….scripts-keep` folder is put back or kept as `….scripts-rescued-1`, not deleted
 - User-visible impact:
-  - Typed code is no longer thrown away by "Download and restart" or tray Quit
+  - An interrupted update can no longer lose scripts
 - Known risk/regression:
   - None
 
@@ -260,8 +260,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 - The upgrade screen runs the AutoHotkey v2 check (runs no code) and lists errors/warnings with line links; it re-checks as you edit. Leftover unreachable `return` lines are taken out automatically
 
 ### Planned
-- [ ] Delete (and rename) scripts
-- [ ] Windows installer
+- [ ] Rename scripts
+- [ ] From Venice's code review, Evie decides: automatic checks on GitHub (CI), tests, linting, code signing, README + license
 
 ---
 
@@ -278,7 +278,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 ## Common Pitfalls
 
 - **Renamed from "AHK Canvas" to "AHK Shelf"** (2026-12-21, after 0.1.1), everything: app ID, package name, settings + install folders, repo, project folder. Windows sees it as a new app: 0.1.1 can't update to it, so uninstall the old one and copy scripts + `settings.json` over. Don't change the app ID, package name or repo again without a plan.
-- **Installer deletes its folder** on uninstall and on every auto-update unless `build/installer.nsh` keeps `scripts`. Never remove that macro.
+- **Installer deletes its folder** on uninstall and on every auto-update unless `build/installer.nsh` keeps `scripts`. Never remove that macro. During the update the scripts sit in `<install folder>.scripts-keep`; never delete that folder, it can be the only copy.
 - Don't turn on electron-builder's `allowToChangeInstallationDirectory`: it can install into a folder with other files, and uninstall/update deletes that whole folder. Our own page guards against it.
 - Test installers with their own appId, productName and package name (`-c.appId=… -c.productName=… -c.extraMetadata.name=…`), so the real install isn't touched.
 - Installed app scripts live in `<install folder>\scripts`, by default `%LOCALAPPDATA%\Programs\ahk-shelf\scripts` (not the repo's `scripts/`). Use **Open scripts folder** to copy scripts in.
