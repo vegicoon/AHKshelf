@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Canvas |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Fresh rebuild. Step 6 done (start with Windows) |
+| Status | Fresh rebuild. Step 7 done (system tray) |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -30,18 +30,17 @@ Style rule: short bullets. No walls of text.
 
 ## Current Commit Update
 
-- Date: 2026-12-20
-- Commit/PR: `feat: start with Windows and run chosen scripts at startup` (not pushed)
-- Build step (1-9): 6
+- Date: 2026-12-21
+- Commit/PR: `feat: live in the system tray` (not pushed)
+- Build step (1-9): 7
 - What changed (1-3 lines):
-  - `startup.ts`: Windows login item (`app.setLoginItemSettings`, Windows is the source of truth), `--hidden` flag, starts flagged scripts on launch
-  - `runAtStartup` in settings.json; IPC `scripts:setRunAtStartup`, `app:get/setLaunchAtStartup`
-  - New `SettingsDialog`; checkbox on `ScriptCard`
+  - `tray.ts`: tray icon + menu (rebuilt on runner changes), one-time "still running" bubble
+  - `index.ts`: close → hide, single-instance lock, `--hidden` start stays in tray, `quitting` flag
+  - `resources/icon.png` app icon (imported with `?asset`); runner now allows several change listeners
 - User-visible impact:
-  - Pick which scripts start with the app; turn on "Launch at Windows startup" in Settings
+  - Closing the window keeps scripts running in the tray; Quit lives in the tray menu
 - Known risk/regression:
-  - In dev, the Windows startup entry is named `electron.app.Electron` and runs electron.exe + the project folder. The packaged app (step 9) will register itself properly. Turn it off before moving the project folder
-  - Opens minimized at login until the tray exists (step 7)
+  - Tray menu not click-tested by automation (built from the same data as the cards)
 
 ### Blockers/Questions
 
@@ -50,7 +49,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 7: system tray (close hides to tray; start hidden at login)
+  - Step 8: v1 → v2 upgrade with before/after diff
 
 ---
 
@@ -131,9 +130,9 @@ Each step is small and testable. Finish + commit one before the next.
   - **App:** Settings toggle "Launch AHK Canvas at Windows startup" (Electron `app.setLoginItemSettings`)
   - **Scripts:** "Run at startup" switch on each card, saved as `runAtStartup: true/false` in `settings.json`
   - When the app launches at login, it starts every script flagged "Run at startup"
-  - Launched at login (`--hidden` flag) → opens minimized for now (tray in step 7); launched by hand → show the window
+  - Launched at login (`--hidden` flag) → tray only, no window; launched by hand → show the window
   - "Run at startup" scripts start every time the app opens (by hand or at login). This is also how on/off is "remembered"
-- [ ] **7. System tray** — close hides to tray; tray menu to show/quit
+- [x] **7. System tray** — close hides to tray; tray menu to show/quit
 - [ ] **8. v1 → v2 upgrade** — converter + before/after diff
 - [ ] **9. Package it** — Windows installer
 
@@ -143,9 +142,11 @@ Each step is small and testable. Finish + commit one before the next.
 
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
+- `resources/icon.png` — app + tray icon
 - `scripts/` — the user's `.ahk` files (git-ignored except `.gitkeep`)
 - `src/main/` — Electron main process
-  - `index.ts` — app start, window, tray
+  - `index.ts` — app start, window, close-to-tray, single instance
+  - `tray.ts` — tray icon + menu
   - `ipc.ts` — all IPC handlers in one place
   - `scripts.ts` — read/write/list `.ahk` files
   - `runner.ts` — start/stop AutoHotkey processes
@@ -205,10 +206,12 @@ Each step is small and testable. Finish + commit one before the next.
 - "?" scripts can't start until you pick a version
 - "Run at startup" checkbox on each card: starts that script whenever the app opens
 - **Settings** dialog: "Launch AHK Canvas at Windows startup" toggle + which AHK exes were found
+- Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
+- Closing the window hides it to the tray (one-time bubble says so); scripts keep running
+- Only one copy of the app runs; opening it again shows the existing window
 
 ### Planned
 - [ ] Delete (and rename) scripts
-- [ ] System tray
 - [ ] v1 → v2 upgrade with diff
 - [ ] Windows installer
 
@@ -226,7 +229,7 @@ Each step is small and testable. Finish + commit one before the next.
 
 ## Common Pitfalls
 
-- Decided: quitting the app stops the AHK processes it started (`before-quit` → `stopAll`).
+- Decided: quitting the app (tray **Quit**, or Windows shutdown) stops the AHK processes it started (`before-quit` → `stopAll`). Closing the window does NOT quit.
 - Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.
 - Edited-while-running is spotted by comparing the file's modified time to the time it was started (`runner.ts`).
 - A script can be edited outside the app. Re-read files on focus or watch the folder.

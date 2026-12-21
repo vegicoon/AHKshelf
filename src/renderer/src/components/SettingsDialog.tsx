@@ -24,7 +24,7 @@ export function SettingsDialog({ exes, onClose }: Props) {
           <span className="flex-1">
             <span className="font-medium">Launch AHK Canvas at Windows startup</span>
             <span className="block text-xs text-slate-500">
-              It opens minimized and starts your "Run at startup" scripts.
+              It starts in the tray and runs your "Run at startup" scripts.
             </span>
           </span>
           <Toggle

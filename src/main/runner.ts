@@ -11,10 +11,12 @@ const running = new Map<string, { child: ChildProcess; fileTime: number }>()
 // Last error per script (e.g. a syntax error), shown on its card.
 const errors = new Map<string, string>()
 
-let notify: () => void = () => {}
-/** Main process calls this so the UI hears about changes (e.g. a script exiting by itself). */
+// Who wants to hear about changes (the window, the tray menu)
+const listeners: (() => void)[] = []
+const notify = () => listeners.forEach((fn) => fn())
+/** Get told about changes (start, stop, a script exiting by itself, an edit). */
 export function onRunnerChange(fn: () => void): void {
-  notify = fn
+  listeners.push(fn)
 }
 
 /** File's last-modified time, or 0 if it can't be read. */

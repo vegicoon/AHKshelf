@@ -1,15 +1,41 @@
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
+import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
 import { stopAll } from './runner'
 import { launchedAtLogin, startStartupScripts } from './startup'
+import { createTray, tellHiddenToTray } from './tray'
 
-function createWindow(): void {
-  const win = new BrowserWindow({
+let win: BrowserWindow | null = null
+let quitting = false // true once the user really chose Quit
+
+// Only one AHK Canvas at a time. Opening it again just shows the first one.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => showWindow())
+  app.whenReady().then(start)
+}
+
+function showWindow(): void {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+function quit(): void {
+  quitting = true
+  app.quit()
+}
+
+function createWindow(): BrowserWindow {
+  const w = new BrowserWindow({
     width: 1100,
     height: 750,
     title: 'AHK Canvas',
-    show: false, // shown below once ready (or minimized if Windows started us)
+    icon,
+    show: false, // shown below once ready (or not at all if Windows started us)
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true, // keep on: UI can't touch Node directly
@@ -18,35 +44,37 @@ function createWindow(): void {
     }
   })
 
-  win.once('ready-to-show', () => {
-    // Started by Windows at login → stay out of the way (step 7 moves this to the tray)
-    if (launchedAtLogin()) {
-      win.showInactive()
-      win.minimize()
-    }
-    else win.show()
+  // Started by Windows at login → stay in the tray. Opened by hand → show the window.
+  w.once('ready-to-show', () => {
+    if (!launchedAtLogin()) w.show()
+  })
+
+  // Closing the window hides it to the tray; scripts keep running. Quit is in the tray menu.
+  w.on('close', (e) => {
+    if (quitting) return
+    e.preventDefault()
+    w.hide()
+    tellHiddenToTray(w)
   })
 
   // In dev, load the Vite server (hot reload). In a build, load the built file.
   if (process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    w.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
+    w.loadFile(join(__dirname, '../renderer/index.html'))
   }
+  return w
 }
 
-app.whenReady().then(() => {
+function start(): void {
   registerIpc()
-  createWindow()
+  win = createWindow()
+  createTray(showWindow, quit)
   startStartupScripts() // scripts with "Run at startup" on
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
-})
+}
 
-// Quitting the app stops every script it started (decision: no orphaned AHK processes).
-app.on('before-quit', () => stopAll())
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+// Any quit (tray menu, Windows shutdown) stops every script we started: no orphaned AHK processes.
+app.on('before-quit', () => {
+  quitting = true
+  stopAll()
 })
