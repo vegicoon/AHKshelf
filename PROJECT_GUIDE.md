@@ -24,7 +24,7 @@ Style rule: short bullets. No walls of text.
 | Build command | `npm run build` → `out/` (package: `npm run package`, step 9) |
 | Typecheck | `npm run typecheck` |
 | Node | 20.19+ or 22.12+ (Vite 8 needs it) |
-| Branch | `rebuild` (local only, no GitHub remote yet; old repo was deleted) |
+| Branch | `rebuild` on github.com/vegicoon/ahkCanvas |
 
 ---
 
@@ -46,7 +46,7 @@ Style rule: short bullets. No walls of text.
 - Blocker:
   - None
 - Question:
-  - New GitHub repo wanted? (old one is gone, nothing is pushed)
+  - None
 - Needed from next LLM/human:
   - Step 2: script cards from the scripts folder
 
