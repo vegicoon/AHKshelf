@@ -17,6 +17,14 @@ export function findAhkExes(): AhkExes {
         ]
   ).filter((r): r is string => !!r && existsSync(r))
 
+  // Folder names inside a folder, or none if Windows won't let us look
+  const list = (folder: string) => {
+    try {
+      return readdirSync(folder)
+    } catch {
+      return []
+    }
+  }
   const first = (paths: string[]) => paths.find((p) => existsSync(p)) ?? null
 
   let v2: string | null = null
@@ -30,7 +38,7 @@ export function findAhkExes(): AhkExes {
     )
 
     // v1 installed via the v2 installer: <root>\v1.1.37.02\AutoHotkeyU64.exe (newest folder wins)
-    const v1Dirs = readdirSync(root)
+    const v1Dirs = list(root)
       .filter((d) => /^v1\.\d/.test(d))
       .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
     for (const d of v1Dirs) {

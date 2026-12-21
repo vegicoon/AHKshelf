@@ -31,13 +31,16 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: stop losing settings when two change at once`
+- Commit/PR: `fix: start and stop scripts reliably`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `settings.ts`: changes wait in line, and save through a temp file + rename
-  - A damaged `settings.json` is kept as `settings.json.broken` instead of being overwritten
+  - `runner.ts`: start/stop/restart wait in line per script; a script only shows as off once it's really gone
+  - Nothing new starts once the app is quitting; failed starts no longer look like running scripts
+  - `ahkExes.ts`: an unreadable AutoHotkey folder counts as "not found" instead of breaking the app
 - User-visible impact:
-  - Quick clicks on Run at startup and the version badge all stick
+  - Quick double clicks can't start a script twice
+  - No scripts left running after Quit, even while they were still starting
+  - If Windows can't stop a script, the card says so
 - Known risk/regression:
   - None
 
@@ -285,9 +288,10 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 - Renderer packages (react, monaco) are **devDependencies**: vite bundles them. Only main-process packages (electron-updater) go in `dependencies`, or the installer grows.
 - Building an installer into a very long output path made makensis fail; build into `dist/` (git-ignored).
 
-- Decided: quitting the app (tray **Quit**, or Windows shutdown) stops the AHK processes it started (`before-quit` → `stopAll`). Closing the window does NOT quit.
+- Decided: quitting the app (tray **Quit**, or an update) stops the AHK processes it started (`before-quit` → `stopAll`). At Windows shutdown `before-quit` doesn't run; Windows closes the scripts itself. Closing the window does NOT quit.
 - Script encodings: older scripts may be ANSI or UTF-16. Always read with `readText` and save with `saveText` (`textFiles.ts`), never `readFile(…, 'utf8')`. Saving keeps UTF-16; the rest becomes UTF-8, with a BOM if the code has letters like é (AHK v1 needs the BOM).
 - Change settings only through `changeSettings` in `settings.ts` (one at a time). Load + save by hand loses changes.
+- Stopping a script ends only the script, never programs it opened (no `taskkill /T`): that would close the user's browser or Word.
 - Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.
 - Edited-while-running is spotted by comparing the file's modified time to the time it was started (`runner.ts`).
 - A script can be edited outside the app. Re-read files on focus or watch the folder.

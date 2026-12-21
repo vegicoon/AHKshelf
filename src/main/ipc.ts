@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
-import { getRunnerState, onRunnerChange, restartScript, runnerChanged, startScript, stopScript } from './runner'
+import { forgetError, getRunnerState, onRunnerChange, restartScript, runnerChanged, startScript, stopScript } from './runner'
 import { createScript, getScriptsFolder, listScripts, readScript, saveScript, scriptPath } from './scripts'
 import { removeScriptSettings, setRunAtStartup, setVersionOverride } from './settings'
 import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
@@ -23,9 +23,10 @@ export function registerIpc(): void {
   // and forget its settings (v1/v2 pick, Run at startup).
   ipcMain.handle('scripts:delete', async (_e, id: string) => {
     const path = scriptPath(id) // also checks the id is a plain "name.ahk"
-    if (getRunnerState().running.includes(id)) await stopScript(id)
+    if ((await stopScript(id)).running.includes(id)) throw new Error("It's still running and couldn't be stopped.")
     await shell.trashItem(path)
     await removeScriptSettings(id)
+    forgetError(id)
     runnerChanged()
   })
 

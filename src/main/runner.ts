@@ -12,6 +12,17 @@ const running = new Map<string, { child: ChildProcess; fileTime: number }>()
 // Last error per script (e.g. a syntax error), shown on its card.
 const errors = new Map<string, string>()
 
+// Jobs per script wait in line, so two quick clicks can't start the same script twice.
+const lines = new Map<string, Promise<unknown>>()
+function inLine<T>(id: string, job: () => Promise<T>): Promise<T> {
+  const result = (lines.get(id) ?? Promise.resolve()).then(job)
+  lines.set(id, result.catch(() => undefined)) // one failure doesn't block the next job
+  return result
+}
+
+// Set when the app quits: from then on nothing new may start.
+let quitting = false
+
 // Who wants to hear about changes (the window, the tray menu)
 const listeners: (() => void)[] = []
 const notify = () => listeners.forEach((fn) => fn())
@@ -38,14 +49,18 @@ export function getRunnerState(): RunnerState {
   return {
     running: [...running.keys()],
     // Running, but the file changed since it started → needs a restart
-    edited: [...running].filter(([id, r]) => fileTime(id) > r.fileTime).map(([id]) => id),
+    edited: [...running].filter(([id, r]) => ![0, r.fileTime].includes(fileTime(id))).map(([id]) => id),
     errors: Object.fromEntries(errors),
     exes: findAhkExes()
   }
 }
 
 /** Start a script with the AutoHotkey exe that matches its version. */
-export async function startScript(id: string): Promise<RunnerState> {
+export function startScript(id: string): Promise<RunnerState> {
+  return inLine(id, () => start(id))
+}
+
+async function start(id: string): Promise<RunnerState> {
   if (running.has(id)) return getRunnerState()
   errors.delete(id)
 
@@ -68,13 +83,25 @@ export async function startScript(id: string): Promise<RunnerState> {
   // /ErrorStdOut: load errors go to us (shown on the card) instead of a pop-up
   // /include no-tray-icon.ahk: adds #NoTrayIcon without touching the script (AHK Shelf has its own tray icon)
   const noTray = resourcePath('no-tray-icon.ahk')
-  const child = spawn(exe, ['/ErrorStdOut', '/include', noTray, path], { cwd: dirname(path), windowsHide: false })
+  if (quitting) return getRunnerState() // the app was closed while we were getting ready
+  const startedWith = fileTime(id)
+  let child: ChildProcess
+  try {
+    child = spawn(exe, ['/ErrorStdOut', '/include', noTray, path], { cwd: dirname(path), windowsHide: false })
+  } catch (e) {
+    errors.set(id, `Could not start AutoHotkey: ${(e as Error).message}`)
+    notify()
+    return getRunnerState()
+  }
   let stderr = ''
   child.stderr?.on('data', (d) => (stderr += d.toString()))
   child.stdout?.resume()
 
   child.on('error', (e) => {
+    if (child.pid !== undefined) return // it did start; this is a failed stop, see stop()
+    if (running.get(id)?.child === child) running.delete(id)
     errors.set(id, `Could not start AutoHotkey: ${e.message}`)
+    notify()
   })
   child.on('exit', (code) => {
     if (running.get(id)?.child === child) running.delete(id)
@@ -83,32 +110,46 @@ export async function startScript(id: string): Promise<RunnerState> {
     notify()
   })
 
-  running.set(id, { child, fileTime: fileTime(id) })
+  running.set(id, { child, fileTime: startedWith })
   notify()
   return getRunnerState()
 }
 
 /** Stop a running script. Waits until the process is really gone. */
-export async function stopScript(id: string): Promise<RunnerState> {
+export function stopScript(id: string): Promise<RunnerState> {
+  return inLine(id, async () => {
+    await stop(id)
+    return getRunnerState()
+  })
+}
+
+/** Returns false if Windows couldn't end it. Then it stays "on", because it really is still running. */
+async function stop(id: string): Promise<boolean> {
   const child = running.get(id)?.child
-  running.delete(id)
-  if (child && child.exitCode === null) {
-    const gone = new Promise((r) => child.once('exit', r))
-    child.kill() // Windows: ends the process right away
-    await Promise.race([gone, new Promise((r) => setTimeout(r, 3000))])
-  }
+  if (!child) return true
+  const gone = new Promise<true>((r) => child.once('exit', () => r(true))) // start() takes it off the list
+  // Windows: ends the process right away. Only the script itself, not programs it opened:
+  // those are the user's (a script may have opened their browser or Word).
+  child.kill()
+  const stopped = await Promise.race([gone, new Promise<false>((r) => setTimeout(() => r(false), 3000))])
+  if (!stopped) errors.set(id, "Windows couldn't stop this script, so it's still running. Try again, or end it in Task Manager.")
   notify()
-  return getRunnerState()
+  return stopped
 }
 
 /** Stop then start again, so the latest saved code is used. */
-export async function restartScript(id: string): Promise<RunnerState> {
-  await stopScript(id)
-  return startScript(id)
+export function restartScript(id: string): Promise<RunnerState> {
+  return inLine(id, async () => ((await stop(id)) ? start(id) : getRunnerState()))
+}
+
+/** Forget a deleted script's last error, so a new script with the same name starts clean. */
+export function forgetError(id: string): void {
+  errors.delete(id)
 }
 
 /** Stop everything we started. Called when the app quits, so no scripts are left orphaned. */
 export function stopAll(): void {
+  quitting = true
   for (const { child } of running.values()) child.kill()
   running.clear()
 }

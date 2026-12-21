@@ -76,11 +76,12 @@ function start(): void {
   registerIpc()
   win = createWindow()
   createTray(showWindow, quit)
-  startStartupScripts() // scripts with "Run at startup" on
+  startStartupScripts().catch((e) => console.error('Startup scripts:', e)) // scripts with "Run at startup" on
   startUpdateCheck() // installed app only
 }
 
-// Any quit (tray menu, Windows shutdown) stops every script we started: no orphaned AHK processes.
+// Any quit (tray menu, update) stops every script we started: no orphaned AHK processes.
+// At Windows shutdown this doesn't run, but then Windows closes the scripts itself.
 app.on('before-quit', () => {
   quitting = true
   stopAll()
