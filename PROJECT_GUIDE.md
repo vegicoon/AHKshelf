@@ -31,16 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: start and stop scripts reliably`
+- Commit/PR: `fix: never replace an earlier upgrade backup`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `runner.ts`: start/stop/restart wait in line per script; a script only shows as off once it's really gone
-  - Nothing new starts once the app is quitting; failed starts no longer look like running scripts
-  - `ahkExes.ts`: an unreadable AutoHotkey folder counts as "not found" instead of breaking the app
+  - `upgrade.ts`: a backup name that's taken gets a number, like `(2)`
 - User-visible impact:
-  - Quick double clicks can't start a script twice
-  - No scripts left running after Quit, even while they were still starting
-  - If Windows can't stop a script, the card says so
+  - Two upgrades of one script in the same second both keep their backup
 - Known risk/regression:
   - None
 

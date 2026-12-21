@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
+import { constants } from 'node:fs'
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -79,8 +80,17 @@ export async function applyUpgrade(id: string, newCode: string): Promise<string>
   const backups = join(getScriptsFolder(), 'backups')
   await mkdir(backups, { recursive: true })
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-  const backup = join(backups, `${id.replace(/\.ahk$/i, '')}.v1-backup-${stamp}.ahk`)
-  await copyFile(scriptPath(id), backup)
+  const base = join(backups, `${id.replace(/\.ahk$/i, '')}.v1-backup-${stamp}`)
+  let backup = `${base}.ahk`
+  for (let n = 2; ; n++) {
+    try {
+      await copyFile(scriptPath(id), backup, constants.COPYFILE_EXCL) // never replace an earlier backup
+      break
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e
+      backup = `${base} (${n}).ahk`
+    }
+  }
 
   await saveScript(id, newCode)
   await setVersionOverride(id, null) // it's v2 now; drop any old "v1" pick
