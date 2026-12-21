@@ -31,17 +31,15 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: Windows installer with auto-update` (not pushed)
-- Build step (1-10): 10
+- Commit/PR: `feat: add existing scripts by picking or dropping them` (not pushed)
+- Build step (1-10): 9.7 (added after step 10)
 - What changed (1-3 lines):
-  - `electron-builder.yml`, `build/installer.nsh` (keeps scripts), `npm run package` / `npm run release`
-  - `updater.ts` + IPC `update:*`, `app:version`, `app:openAhkWebsite`; notifications can carry a button
-  - AutoHotkey-missing notice; version + "Get AutoHotkey" in the sidebar
+  - `importScripts.ts` + IPC `scripts:pickToImport` / `scripts:checkImport` / `scripts:import`; preload `pathForFile` (webUtils)
+  - Sidebar button, window drop zone (also blocks Electron opening dropped files), Rename/Skip dialog
 - User-visible impact:
-  - One-click installer, no admin; updates arrive in the 🔔 with Download and restart
+  - Bring in scripts you already have without copying by hand
 - Known risk/regression:
-  - Unsigned: Windows SmartScreen may warn on first run ("More info" → "Run anyway")
-  - No release published yet, so the update check finds nothing until one is
+  - None known
 
 ### Blockers/Questions
 
@@ -147,6 +145,7 @@ Each step is small and testable. Finish + commit one before the next.
   - [x] **9.4 Design flavor** — dark purple glass look from her reference: sidebar (New script, filters All / Running / Run at startup, Tools, AHK status), glass cards, pill buttons, dark Monaco theme `ahk-dark`. All colors live in `index.css` (`.glass`, `.card`, `.btn-*`, `.box-*`, ...)
   - [x] **9.5 Notifications button** — bell in the header with an unread count; every notice pops up briefly (toast) and lands in the bell list (created, saved, deleted, upgraded, script errors). `src/renderer/src/notifications.tsx` (`useNotify().notify(kind, text)`)
   - [x] **9.6 Refresh feedback** — Refresh button says "Refreshed: N scripts found." (the quiet focus refresh stays quiet)
+  - [x] **9.7 Add existing scripts** — sidebar **Add existing scripts…** (file dialog, many .ahk) or drop .ahk files on the window → copied into `scripts` (originals untouched). Name taken → asks **Rename** (`Name (2).ahk`) or **Skip**; never overwrites (`COPYFILE_EXCL`). 🔔 says how many. `src/main/importScripts.ts`
 - [x] **10. Package it** — Windows installer + auto-update
   - electron-builder NSIS, `electron-builder.yml`: one-click, **per-user** (`%LOCALAPPDATA%\Programs\ahk-canvas`) → no admin, scripts folder writable; unsigned
   - `build/installer.nsh` (`customRemoveFiles`): uninstall **and update** keep `<install>\scripts` (default would delete the whole folder)
@@ -196,6 +195,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkCanvas` at start. To ship
   - `upgrade.ts` — v1 → v2 convert preview + apply with backup
   - `resources.ts` — `resourcePath()` for files in /resources (dev + packaged)
   - `updater.ts` — auto-update (check at start, download on click, restart)
+  - `importScripts.ts` — copy existing .ahk files into the scripts folder (never overwrites)
   - `checkV2.ts` — load code with v2 `/Validate` and collect errors + warnings
   - `startup.ts` — Windows login item + start "Run at startup" scripts
 - `src/preload/index.ts` — exposes `window.api` via contextBridge

@@ -81,6 +81,10 @@ export interface Api {
     save: (id: string, code: string) => Promise<void> // IPC: scripts:save
     create: (name: string) => Promise<string> // IPC: scripts:create → new script's id
     openFolder: () => Promise<void> // IPC: scripts:openFolder
+    pickToImport: () => Promise<string[]> // IPC: scripts:pickToImport (file dialog, .ahk, many) → paths
+    checkImport: (paths: string[]) => Promise<ImportCheck> // IPC: scripts:checkImport
+    import: (paths: string[], onClash: 'rename' | 'skip') => Promise<ImportResult> // IPC: scripts:import (copies, never overwrites)
+    pathForFile: (file: File) => string // dropped file → its path (Electron webUtils, no IPC)
     delete: (id: string) => Promise<void> // IPC: scripts:delete (stops it, Recycle Bin, forgets its settings)
     setVersion: (id: string, version: 'v1' | 'v2' | null) => Promise<void> // IPC: scripts:setVersion (null = back to auto)
     setRunAtStartup: (id: string, on: boolean) => Promise<void> // IPC: scripts:setRunAtStartup
@@ -114,4 +118,17 @@ export interface UpdateState {
   version?: string // the new version
   percent?: number // while downloading
   message?: string // when status = error
+}
+
+/** Files picked for "Add existing scripts", sorted before copying. */
+export interface ImportCheck {
+  ok: { path: string; name: string }[] // can be copied as they are
+  clashes: { path: string; name: string }[] // a script with that name already exists
+  invalid: { name: string; reason: string }[] // won't be copied
+}
+
+export interface ImportResult {
+  imported: string[] // new script ids
+  renamed: { from: string; to: string }[] // clashes copied under a new name
+  skipped: string[] // "name (reason)"
 }

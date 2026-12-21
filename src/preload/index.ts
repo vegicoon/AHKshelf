@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { Api, RunnerState, UpdateState } from '../shared/types'
 
 // The only door between the React UI and Electron.
@@ -14,6 +14,10 @@ const api: Api = {
     save: (id, code) => ipcRenderer.invoke('scripts:save', id, code),
     create: (name) => ipcRenderer.invoke('scripts:create', name),
     openFolder: () => ipcRenderer.invoke('scripts:openFolder'),
+    pickToImport: () => ipcRenderer.invoke('scripts:pickToImport'),
+    checkImport: (paths) => ipcRenderer.invoke('scripts:checkImport', paths),
+    import: (paths, onClash) => ipcRenderer.invoke('scripts:import', paths, onClash),
+    pathForFile: (file) => webUtils.getPathForFile(file),
     delete: (id) => ipcRenderer.invoke('scripts:delete', id),
     setVersion: (id, version) => ipcRenderer.invoke('scripts:setVersion', id, version),
     setRunAtStartup: (id, on) => ipcRenderer.invoke('scripts:setRunAtStartup', id, on),

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { RunnerState, Script, ScriptList, UpdateState } from '../../shared/types'
+import type { ImportCheck, RunnerState, Script, ScriptList, UpdateState } from '../../shared/types'
 import { NewScriptDialog } from './components/NewScriptDialog'
 import { ScriptCard } from './components/ScriptCard'
 import { ScriptEditor } from './components/ScriptEditor'
@@ -22,6 +22,8 @@ export default function App() {
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [runner, setRunner] = useState<RunnerState | null>(null) // what's running
   const [filter, setFilter] = useState<Filter>('all')
+  const [importAsk, setImportAsk] = useState<{ paths: string[]; check: ImportCheck } | null>(null) // name clashes
+  const [dragging, setDragging] = useState(false) // files dragged over the window
   const { notify } = useNotify()
 
   // Get runner state now, then listen for changes (a script may stop or crash by itself)
@@ -138,6 +140,59 @@ export default function App() {
     return () => window.removeEventListener('focus', onFocus)
   }, [refresh])
 
+  // "Add existing scripts" (step 9.7): copy .ahk files in. Clashes → ask Rename or Skip first.
+  const doImport = async (paths: string[], onClash: 'rename' | 'skip') => {
+    setImportAsk(null)
+    try {
+      const r = await window.api.scripts.import(paths, onClash)
+      const n = r.imported.length
+      const lines = [n ? `Added ${n} script${n === 1 ? '' : 's'}.` : 'No scripts were added.']
+      for (const x of r.renamed) lines.push(`${x.from} was added as ${x.to}`)
+      if (r.skipped.length) lines.push(`Skipped: ${r.skipped.join(', ')}`)
+      notify(n ? 'success' : 'info', lines.join('\n'))
+    } catch (e) {
+      notify('error', `Couldn't add the scripts: ${String(e).replace(/^.*?Error: /, '')}`)
+    }
+    refresh()
+  }
+
+  const startImport = async (paths: string[]) => {
+    if (!paths.length) return
+    const check = await window.api.scripts.checkImport(paths)
+    if (check.clashes.length) setImportAsk({ paths, check })
+    else doImport(paths, 'skip')
+  }
+
+  // Drag .ahk files onto the window to add them. Always block the default
+  // (Electron would otherwise open the dropped file as a page).
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files')
+    const over = (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      setDragging(true)
+    }
+    const leave = (e: DragEvent) => {
+      if (!e.relatedTarget) setDragging(false) // left the window
+    }
+    const drop = (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      setDragging(false)
+      if (editingId || upgradingId) return // only on the scripts screen
+      const paths = [...(e.dataTransfer?.files ?? [])].map((f) => window.api.scripts.pathForFile(f)).filter(Boolean)
+      startImport(paths)
+    }
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', drop)
+    }
+  })
+
   const deleteScript = async () => {
     if (!deletingId) return
     setDeleteBusy(true)
@@ -199,9 +254,18 @@ export default function App() {
           <span className="text-lg font-semibold text-white">AHK Canvas</span>
         </div>
 
-        <Button variant="primary" onClick={() => setShowNew(true)} className="w-full">
-          + New script
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button variant="primary" onClick={() => setShowNew(true)} className="w-full">
+            + New script
+          </Button>
+          <Button
+            onClick={async () => startImport(await window.api.scripts.pickToImport())}
+            className="w-full"
+            title="Copy .ahk files you already have into the scripts folder (or drop them on the window)"
+          >
+            Add existing scripts…
+          </Button>
+        </div>
 
         <nav className="flex flex-col gap-1">
           <p className="text-muted px-3 pb-1 text-xs font-medium tracking-wide uppercase">Scripts</p>
@@ -294,6 +358,41 @@ export default function App() {
           )}
         </div>
       </main>
+
+      {importAsk && (
+        <Dialog title="Some names are taken" onClose={() => setImportAsk(null)}>
+          <p className="text-sm text-slate-300">
+            {importAsk.check.clashes.length === 1 ? 'A script with this name' : 'Scripts with these names'} already{' '}
+            {importAsk.check.clashes.length === 1 ? 'exists' : 'exist'}:
+          </p>
+          <ul className="my-2 max-h-32 list-disc overflow-auto pl-5 text-sm text-white">
+            {importAsk.check.clashes.map((c) => (
+              <li key={c.path}>{c.name}</li>
+            ))}
+          </ul>
+          <p className="text-sm text-slate-300">
+            <b>Rename</b> adds them with a number, like <code>{importAsk.check.clashes[0].name.replace(/\.ahk$/i, '')} (2).ahk</code>.{' '}
+            <b>Skip</b> leaves them out. Nothing gets overwritten.
+            {importAsk.check.ok.length > 0 &&
+              ` The other ${importAsk.check.ok.length} will be added either way.`}
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button onClick={() => setImportAsk(null)}>Cancel</Button>
+            <Button onClick={() => doImport(importAsk.paths, 'skip')}>Skip</Button>
+            <Button variant="primary" onClick={() => doImport(importAsk.paths, 'rename')} autoFocus>
+              Rename
+            </Button>
+          </div>
+        </Dialog>
+      )}
+
+      {dragging && !editingId && !upgradingId && (
+        <div className="pointer-events-none fixed inset-4 z-40 flex items-center justify-center rounded-3xl border-2 border-dashed border-violet-400/70 bg-violet-500/10 backdrop-blur-sm">
+          <p className="rounded-full bg-[#1a1328]/90 px-5 py-2 text-lg font-medium text-white">
+            Drop .ahk files to add them
+          </p>
+        </div>
+      )}
 
       {deletingId && (
         <Dialog title={`Delete ${deletingId}?`} onClose={() => !deleteBusy && setDeletingId(null)}>

@@ -1,10 +1,11 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { getRunnerState, onRunnerChange, restartScript, runnerChanged, startScript, stopScript } from './runner'
 import { createScript, getScriptsFolder, listScripts, readScript, saveScript, scriptPath } from './scripts'
 import { removeScriptSettings, setRunAtStartup, setVersionOverride } from './settings'
 import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
 import { checkV2Code } from './checkV2'
+import { checkImport, importScripts } from './importScripts'
 import { downloadUpdate, getUpdateState } from './updater'
 import { applyUpgrade, previewUpgrade } from './upgrade'
 
@@ -26,6 +27,24 @@ export function registerIpc(): void {
     await shell.trashItem(path)
     await removeScriptSettings(id)
     runnerChanged()
+  })
+
+  ipcMain.handle('scripts:pickToImport', async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const options: Electron.OpenDialogOptions = {
+      title: 'Add existing scripts',
+      buttonLabel: 'Add',
+      filters: [{ name: 'AutoHotkey scripts', extensions: ['ahk'] }],
+      properties: ['openFile', 'multiSelections']
+    }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    return r.canceled ? [] : r.filePaths
+  })
+  ipcMain.handle('scripts:checkImport', (_e, paths: string[]) => checkImport(paths.map(String)))
+  ipcMain.handle('scripts:import', async (_e, paths: string[], onClash: 'rename' | 'skip') => {
+    const result = await importScripts(paths.map(String), onClash === 'rename' ? 'rename' : 'skip')
+    runnerChanged()
+    return result
   })
 
   ipcMain.handle('scripts:openFolder', async () => {

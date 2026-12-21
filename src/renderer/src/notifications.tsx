@@ -62,7 +62,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div key={t.id} role="status" className={`toast toast-${t.kind}`}>
             <NoteIcon kind={t.kind} />
-            <span className="flex-1">
+            <span className="flex-1 whitespace-pre-wrap">
               {t.text}
               {t.action && <ActionButton action={t.action} />}
             </span>
