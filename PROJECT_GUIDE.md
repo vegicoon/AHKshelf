@@ -117,7 +117,11 @@ Each step is small and testable. Finish + commit one before the next.
 - [ ] **3. Create + edit** — code editor (Monaco), save back to the file
 - [ ] **4. Real on/off** — start/stop AutoHotkey for a script
 - [ ] **5. v1/v2 badges** — detection rules above, badge on each card
-- [ ] **6. Start with Windows** — app launches at login, starts flagged scripts
+- [ ] **6. Start with Windows** — two separate switches:
+  - **App:** Settings toggle "Launch AHK Canvas at Windows startup" (Electron `app.setLoginItemSettings`)
+  - **Scripts:** "Run at startup" switch on each card, saved as `runAtStartup: true/false` in `settings.json`
+  - When the app launches at login, it starts every script flagged "Run at startup"
+  - Launched at login → start hidden (tray, step 7); launched by hand → show the window
 - [ ] **7. System tray** — close hides to tray; tray menu to show/quit
 - [ ] **8. v1 → v2 upgrade** — converter + before/after diff
 - [ ] **9. Package it** — Windows installer
@@ -181,7 +185,8 @@ Each step is small and testable. Finish + commit one before the next.
 - [ ] Create / edit / delete
 - [ ] Real on/off
 - [ ] v1/v2 badges
-- [ ] Start with Windows
+- [ ] Launch AHK Canvas at Windows startup (app setting)
+- [ ] "Run at startup" switch on each script card
 - [ ] System tray
 - [ ] v1 → v2 upgrade with diff
 - [ ] Windows installer
