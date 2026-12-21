@@ -127,6 +127,9 @@ async function start(id: string): Promise<RunnerState> {
       child.on('exit', (code) => {
         // Show just the file name, not the whole path
         if (code && stderr.trim()) errors.set(id, stderr.split(path).join(id).trim().slice(0, 500))
+        else if (code && !running.get(id)?.stopping) {
+          errors.set(id, `It stopped by itself (exit code ${exitCode(code)}). It may have crashed.`)
+        }
         resolve(code === 0 || code === null) // Reload ends the old process without an error code
       })
     })
@@ -174,6 +177,12 @@ function cleanUp(id: string, path: string): void {
     cleanups.delete(id)
   })
   cleanups.set(id, job)
+}
+
+/** Windows crash codes are only recognizable as hex, e.g. 0xC0000005. */
+function exitCode(code: number): string {
+  const n = code >>> 0
+  return n > 0xffff ? `0x${n.toString(16).toUpperCase()}` : String(n)
 }
 
 function endProcess(pid: number): void {

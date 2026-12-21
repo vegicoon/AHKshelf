@@ -31,15 +31,14 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: show a message instead of a blank window after a crash`
+- Commit/PR: `fix: say when a script stopped with an error code`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `ErrorScreen.tsx` around the whole page: message + Load again button
-  - If the page's process crashes, the window loads again by itself
+  - `runner.ts`: a script that ends by itself with an error code but no message now shows that code on its card
 - User-visible impact:
-  - No more blank window; running scripts aren't touched
+  - A crashed script no longer just turns off silently
 - Known risk/regression:
-  - None
+  - A script that uses `ExitApp` with its own number on purpose shows this message too
 
 ### Blockers/Questions
 
