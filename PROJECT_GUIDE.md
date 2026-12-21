@@ -31,13 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: installer never deletes a stranded copy of the scripts`
+- Commit/PR: `chore: release 0.2.2`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - `build/installer.nsh`: putting `scripts` back is retried for 10 seconds, and says where they are if it fails
-  - A leftover `….scripts-keep` folder is put back or kept as `….scripts-rescued-1`, not deleted
+  - `package.json` version 0.2.1 → 0.2.2
+  - Contains the 6 fixes from Venice's code review
 - User-visible impact:
-  - An interrupted update can no longer lose scripts
+  - Safer saving, settings, start/stop, updates and installer
 - Known risk/regression:
   - None
 
