@@ -27,6 +27,7 @@ export interface AhkExes {
 /** What's running right now. */
 export interface RunnerState {
   running: string[] // script IDs that are on
+  edited: string[] // running scripts whose file changed since they started (restart to apply)
   errors: Record<string, string> // script ID → last error message
   exes: AhkExes
 }
@@ -47,6 +48,7 @@ export interface Api {
     state: () => Promise<RunnerState> // IPC: runner:state
     start: (id: string) => Promise<RunnerState> // IPC: runner:start
     stop: (id: string) => Promise<RunnerState> // IPC: runner:stop
+    restart: (id: string) => Promise<RunnerState> // IPC: runner:restart (stop, then start with the new code)
     onChange: (fn: (state: RunnerState) => void) => () => void // event: runner:changed. Returns "unsubscribe"
   }
 }

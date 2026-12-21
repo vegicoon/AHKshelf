@@ -1,13 +1,16 @@
 import type { Script } from '../../../shared/types'
+import { Button } from './ui/Button'
 import { Toggle } from './ui/Toggle'
 
 interface Props {
   script: Script
   running: boolean
+  edited: boolean // running, but the file changed since it started
   error?: string // last error, e.g. a syntax error or "v1 not installed"
   missingExe?: string // set when the needed AutoHotkey version isn't installed
   onOpen: () => void
   onToggle: (on: boolean) => void
+  onRestart: () => void
 }
 
 function formatDate(iso: string): string {
@@ -19,7 +22,7 @@ function formatSize(bytes: number): string {
 }
 
 // One script, shown as a card. Click it to edit; the switch starts/stops it.
-export function ScriptCard({ script, running, error, missingExe, onOpen, onToggle }: Props) {
+export function ScriptCard({ script, running, edited, error, missingExe, onOpen, onToggle, onRestart }: Props) {
   return (
     <div
       className={`flex flex-col gap-2 rounded-lg border bg-white p-4 shadow-sm transition hover:shadow ${
@@ -52,6 +55,15 @@ export function ScriptCard({ script, running, error, missingExe, onOpen, onToggl
           Edited {formatDate(script.modifiedAt)} · {formatSize(script.sizeBytes)}
         </p>
       </button>
+
+      {edited && (
+        <div className="flex items-center gap-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
+          <span className="flex-1">⚠ Edited since it started. Restart to apply.</span>
+          <Button onClick={onRestart} className="!px-2 !py-0.5 !text-xs">
+            Restart
+          </Button>
+        </div>
+      )}
 
       {(missingExe || error) && (
         <p className="rounded bg-amber-50 px-2 py-1 text-xs whitespace-pre-wrap text-amber-800">

@@ -93,10 +93,12 @@ export default function App() {
                 key={s.id}
                 script={s}
                 running={!!runner?.running.includes(s.id)}
+                edited={!!runner?.edited.includes(s.id)}
                 error={runner?.errors[s.id]}
                 missingExe={missingExe(s)}
                 onOpen={() => setEditingId(s.id)}
                 onToggle={(on) => toggleScript(s.id, on)}
+                onRestart={async () => setRunner(await window.api.runner.restart(s.id))}
               />
             ))}
           </div>

@@ -41,6 +41,7 @@ Style rule: short bullets. No walls of text.
   - Flip a card's switch to really run the script
 - Known risk/regression:
   - On/off is not remembered after restart yet (step 6 saves it in settings.json)
+  - Follow-up commit `feat: warn when a running script was edited, with a Restart button`: IPC `runner:restart`, `RunnerState.edited`
   - If a script is already running outside the app, AHK's own #SingleInstance prompt may appear
 
 ### Blockers/Questions
@@ -194,6 +195,7 @@ Each step is small and testable. Finish + commit one before the next.
 - On/off switch per card starts/stops AutoHotkey with the matching exe (v1 or v2)
 - Load errors (e.g. syntax) show on the card; "v1/v2 not installed" disables the switch
 - Quitting the app stops every script it started
+- Running script edited (in the app or outside) → card warns "Edited since it started" + **Restart** button
 
 ### Planned
 - [ ] Delete (and rename) scripts
@@ -220,7 +222,7 @@ Each step is small and testable. Finish + commit one before the next.
 
 - Decided: quitting the app stops the AHK processes it started (`before-quit` → `stopAll`).
 - Scripts are started with `/ErrorStdOut` so load errors come back as text instead of a pop-up.
-- Saving a running script doesn't reload it yet: switch it off and on.
+- Edited-while-running is spotted by comparing the file's modified time to the time it was started (`runner.ts`).
 - A script can be edited outside the app. Re-read files on focus or watch the folder.
 - AHK v1 and v2 may both be installed. Always pick the exe by the detected version.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.

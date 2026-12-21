@@ -19,6 +19,7 @@ const api: Api = {
     state: () => ipcRenderer.invoke('runner:state'),
     start: (id) => ipcRenderer.invoke('runner:start', id),
     stop: (id) => ipcRenderer.invoke('runner:stop', id),
+    restart: (id) => ipcRenderer.invoke('runner:restart', id),
     onChange: (fn) => {
       const listener = (_e: Electron.IpcRendererEvent, state: RunnerState) => fn(state)
       ipcRenderer.on('runner:changed', listener)
