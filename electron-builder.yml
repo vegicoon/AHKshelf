@@ -17,11 +17,11 @@ win:
   target: nsis
   icon: resources/icon.png
 nsis:
-  oneClick: true # no wizard: click, it installs, it opens
+  oneClick: false # short wizard that asks where to install (page is in build/installer.nsh)
   perMachine: false # per-user install (%LOCALAPPDATA%\Programs) → no admin needed, scripts folder is writable
   deleteAppDataOnUninstall: false
   artifactName: AHK-Shelf-Setup-${version}.${ext}
-  include: build/installer.nsh # keeps the scripts folder on uninstall + update
+  include: build/installer.nsh # folder page + keeps the scripts folder on uninstall and update
 publish: # auto-update reads releases from here
   provider: github
   owner: vegicoon

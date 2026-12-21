@@ -31,12 +31,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `chore: release 0.1.1` (version bump for the first real update test)
-- Build step (1-10): release
+- Commit/PR: `feat: ask where to install`
+- Build step (1-10): 10 (packaging)
 - What changed (1-3 lines):
-  - `package.json` version 0.1.0 → 0.1.1 (includes 9.7 Add existing scripts)
+  - Installer is now a short wizard with a "where to install" page (`build/installer.nsh`, `oneClick: false`)
+  - Default is still `%LOCALAPPDATA%\Programs\ahk-shelf`
 - User-visible impact:
-  - Installed 0.1.0 shows "Update available: 0.1.1" once the GitHub release is published
+  - Pick any folder; moving an install copies the scripts along. Auto-update still runs without questions
 - Known risk/regression:
   - None
 
@@ -146,8 +147,9 @@ Each step is small and testable. Finish + commit one before the next.
   - [x] **9.6 Refresh feedback** — Refresh button says "Refreshed: N scripts found." (the quiet focus refresh stays quiet)
   - [x] **9.7 Add existing scripts** — sidebar **Add existing scripts…** (file dialog, many .ahk) or drop .ahk files on the window → copied into `scripts` (originals untouched). Name taken → asks **Rename** (`Name (2).ahk`) or **Skip**; never overwrites (`COPYFILE_EXCL`). 🔔 says how many. `src/main/importScripts.ts`
 - [x] **10. Package it** — Windows installer + auto-update
-  - electron-builder NSIS, `electron-builder.yml`: one-click, **per-user** (`%LOCALAPPDATA%\Programs\ahk-shelf`) → no admin, scripts folder writable; unsigned
+  - electron-builder NSIS, `electron-builder.yml`: short wizard that asks where to install, **per-user** (default `%LOCALAPPDATA%\Programs\ahk-shelf`) → no admin, scripts folder writable; unsigned
   - `build/installer.nsh` (`customRemoveFiles`): uninstall **and update** keep `<install>\scripts` (default would delete the whole folder)
+  - "Where to install" page (own page in `build/installer.nsh`): makes an `ahk-shelf` folder inside the picked one; refuses folders with other files in them or without write access; installing to a new place copies `scripts` (originals stay) and fixes the Start-with-Windows entry
   - `extraResources`: `converter/`, `no-tray-icon.ahk`; `files` includes `resources/icon.png`
   - Start-with-Windows entry points at the installed exe (`"…\AHK Shelf.exe" --hidden`)
   - AutoHotkey missing → error notice once per launch with **Open autohotkey.com** (main page only) + sidebar link
@@ -174,7 +176,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `electron-builder.yml` — installer settings (NSIS, per-user, publish to GitHub)
-- `build/installer.nsh` — uninstall/update keeps the scripts folder
+- `build/installer.nsh` — "where to install" page + uninstall/update keeps the scripts folder
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
   - `notifications.tsx` — notify() + toasts + bell (all notices go through here)
 - `resources/icon.png` — app + tray icon
@@ -275,7 +277,9 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start. To ship 
 
 - **Renamed from "AHK Canvas" to "AHK Shelf"** (2026-12-21, after 0.1.1), everything: app ID, package name, settings + install folders, repo, project folder. Windows sees it as a new app: 0.1.1 can't update to it, so uninstall the old one and copy scripts + `settings.json` over. Don't change the app ID, package name or repo again without a plan.
 - **Installer deletes its folder** on uninstall and on every auto-update unless `build/installer.nsh` keeps `scripts`. Never remove that macro.
-- Installed app scripts live in `%LOCALAPPDATA%\Programs\ahk-shelf\scripts` (not the repo's `scripts/`). Use **Open scripts folder** to copy scripts in.
+- Don't turn on electron-builder's `allowToChangeInstallationDirectory`: it can install into a folder with other files, and uninstall/update deletes that whole folder. Our own page guards against it.
+- Test installers with their own appId, productName and package name (`-c.appId=… -c.productName=… -c.extraMetadata.name=…`), so the real install isn't touched.
+- Installed app scripts live in `<install folder>\scripts`, by default `%LOCALAPPDATA%\Programs\ahk-shelf\scripts` (not the repo's `scripts/`). Use **Open scripts folder** to copy scripts in.
 - Dev copy and installed copy share `%APPDATA%\ahk-shelf` (same package name): same `settings.json`, and only one can run at a time (single-instance lock). Test installs with `AHK_SHELF_SETTINGS` + `AHK_SHELF_PROFILE`.
 - Renderer packages (react, monaco) are **devDependencies**: vite bundles them. Only main-process packages (electron-updater) go in `dependencies`, or the installer grows.
 - Building an installer into a very long output path made makensis fail; build into `dist/` (git-ignored).
