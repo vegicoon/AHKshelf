@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Shelf |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Step 10 done: Windows installer + auto-update. Steps 1–10 complete |
+| Status | Steps 1–10 done. Version 0.2.3 is installed and published on GitHub |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -31,13 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `build: upload a release as one draft`
+- Commit/PR: `docs: bring the project guide up to date`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `tools/release.mjs`, run by `npm run release`: build first, then upload, then check that one draft has all 3 files
+  - Status, build plan, features and folder map match version 0.2.3
 - User-visible impact:
-  - No more two half-filled drafts on GitHub
-  - Clear messages for a missing or wrong token, or a version that's already published
+  - None in the app
 - Known risk/regression:
   - None
 
@@ -48,7 +47,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Publish the first release (Evie: token + `npm run release`, see Publishing a Release)
+  - Evie decides on: README + license, automatic checks and tests on GitHub, signing the installer
 
 ---
 
@@ -76,7 +75,7 @@ preload.ts (contextBridge)
 Electron main process
    ├─ reads/writes .ahk files in the scripts folder
    ├─ starts/stops AutoHotkey.exe (child_process)
-   ├─ saves settings.json (on/off, startup flags)
+   ├─ saves settings.json (startup flags, v1/v2 picks)
    └─ tray, start-with-Windows
 ```
 
@@ -108,7 +107,7 @@ Electron main process
   - v2: `Program Files\AutoHotkey\v2\AutoHotkey64.exe`
   - v1: newest `Program Files\AutoHotkey\v1.x\AutoHotkeyU64.exe`, or old-style `AutoHotkey\AutoHotkeyU64.exe`
   - Env `AHK_SHELF_AHK_ROOT` overrides the search folder (testing)
-  - Settings override: later
+  - Also looked for in `Program Files (x86)` and `%LOCALAPPDATA%\Programs`. There's no setting to pick another path
 
 ### Upgrade (v1 → v2)
 - Uses the community **AHK-v2-script-converter** (github.com/mmikeww/AHK-v2-script-converter, Unlicense)
@@ -139,7 +138,7 @@ Each step is small and testable. Finish + commit one before the next.
 - [x] **7. System tray** — close hides to tray; tray menu to show/quit
 - [x] **8. v1 → v2 upgrade** — converter + before/after diff
   - Extras done with it: v2 check before saving (removes unreachable `return`s), Delete button (confirm → Recycle Bin), warning when a v2 line sits on v1 code
-- [ ] **9. QoL + extra features** — Evie's list (2026-12-21), one sub-step at a time:
+- [x] **9. QoL + extra features** — Evie's list (2026-12-21):
   - [x] **9.1 Closing the app stops scripts** — already works: tray Quit stops all scripts; ✕ hides to tray and keeps them running. Evie: "its fine as is" (no change)
   - [x] **9.2 Remove the menu bar** — `Menu.setApplicationMenu(null)` in `index.ts`
   - [x] **9.3 Hide AutoHotkey's own tray icons** — runner starts AHK with `/include resources/no-tray-icon.ahk` (`#NoTrayIcon`), works in v1 + v2, scripts untouched
@@ -254,15 +253,20 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - Script cards: name, first `;` comment as description, last edited, size
 - Refresh button, Open scripts folder button, auto re-read on window focus
 - Click a card → Monaco code editor with AHK colors; Save button + Ctrl+S; warns on unsaved Back
+- Script also changed in another program → saving asks which version to keep
+- Unsaved editor code is kept through a shutdown or crash; the bell offers to open it again
 - **+ New script** → name dialog → pick v2 or v1 → new `.ahk` with the matching `#Requires` line, opens in the editor
 - On/off switch per card starts/stops AutoHotkey with the matching exe (v1 or v2)
-- Load errors (e.g. syntax) show on the card; "v1/v2 not installed" disables the switch
+- Load errors (e.g. syntax) and error exit codes show on the card; "v1/v2 not installed" disables the switch
 - Quitting the app stops every script it started
 - Running script renamed or moved outside the app → a box above the cards (and the tray menu) lets you stop it
 - Running script edited (in the app or outside) → card warns "Edited since it started" + **Restart** button
 - v1 / v2 / ? badge on each card. It's a dropdown: pick v1 or v2 (shows ✎), or back to auto
 - "?" scripts can't start until you pick a version
-- "Run at startup" checkbox on each card: starts that script whenever the app opens
+- "Run at startup" checkbox on each card: starts that script whenever the app opens (the card says so if the app itself doesn't start with Windows)
+- **Add existing scripts…** or drop `.ahk` files on the window → copied in, never overwrites
+- Bell with all notices; update notice with **Download and restart**
+- Window remembers its size and place
 - **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle + which AHK exes were found
 - Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
@@ -273,14 +277,15 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 ### Planned
 - [ ] Rename scripts
-- [ ] From Venice's code review, Evie decides: automatic checks on GitHub (CI), tests, linting, code signing, README + license
+- [ ] Evie decides: README + license, automatic checks and tests on GitHub, linting, signing the installer
+- [ ] Keep edits on the upgrade screen through a shutdown (the editor already does)
 
 ---
 
 ## LLM Context (Always Know)
 
 - No Express, no API server, no ports. Everything goes through IPC.
-- Script **code** lives in `.ahk` files. Script **settings** (on/off, startup, version override) live in `settings.json` in Electron's `userData` folder.
+- Script **code** lives in `.ahk` files. Script **settings** (run at startup, version override) live in `settings.json` in Electron's `userData` folder.
 - The file name is the script's ID.
 - Running scripts are tracked by process (`runner.ts`), also after a `Reload`.
 - Evie is a beginner: explain new concepts in 1-2 lines, small steps only.
