@@ -4,6 +4,7 @@ import { NewScriptDialog } from './components/NewScriptDialog'
 import { ScriptCard } from './components/ScriptCard'
 import { ScriptEditor } from './components/ScriptEditor'
 import { SettingsDialog } from './components/SettingsDialog'
+import { UpgradeDiff } from './components/UpgradeDiff'
 import { Button } from './components/ui/Button'
 
 export default function App() {
@@ -12,6 +13,8 @@ export default function App() {
   const [editingId, setEditingId] = useState<string | null>(null) // script open in the editor
   const [showNew, setShowNew] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  const [upgradingId, setUpgradingId] = useState<string | null>(null) // v1 script being upgraded
+  const [notice, setNotice] = useState('') // short success message
   const [runner, setRunner] = useState<RunnerState | null>(null) // what's running
 
   // Get runner state now, then listen for changes (a script may stop or crash by itself)
@@ -61,6 +64,19 @@ export default function App() {
     return () => window.removeEventListener('focus', refresh)
   }, [refresh])
 
+  if (upgradingId) {
+    return (
+      <UpgradeDiff
+        scriptId={upgradingId}
+        onClose={(saved) => {
+          if (saved) setNotice(`${upgradingId} is now v2. The v1 original was saved in scripts\\backups.`)
+          setUpgradingId(null)
+          refresh()
+        }}
+      />
+    )
+  }
+
   if (editingId) {
     return (
       <ScriptEditor
@@ -86,6 +102,14 @@ export default function App() {
       </header>
 
       {error && <p className="mb-4 rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {notice && (
+        <p className="mb-4 flex items-center rounded-md bg-green-50 p-3 text-sm text-green-800">
+          <span className="flex-1">{notice}</span>
+          <button type="button" onClick={() => setNotice('')} aria-label="Dismiss" className="px-2">
+            ✕
+          </button>
+        </p>
+      )}
 
       {list && list.scripts.length === 0 && (
         <div className="rounded-lg border border-dashed border-slate-300 p-10 text-center text-slate-500">
@@ -115,6 +139,7 @@ export default function App() {
                 onRestart={async () => setRunner(await window.api.runner.restart(s.id))}
                 onVersionChange={(v) => setVersion(s.id, v)}
                 onRunAtStartupChange={(on) => setRunAtStartup(s.id, on)}
+                onUpgrade={() => setUpgradingId(s.id)}
               />
             ))}
           </div>

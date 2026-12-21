@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Canvas |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Fresh rebuild. Step 7 done (system tray) |
+| Status | Fresh rebuild. Step 8 done (v1 → v2 upgrade) |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -31,16 +31,17 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: live in the system tray` (not pushed)
-- Build step (1-9): 7
+- Commit/PR: `feat: upgrade v1 scripts to v2 with a before/after check` (not pushed)
+- Build step (1-9): 8
 - What changed (1-3 lines):
-  - `tray.ts`: tray icon + menu (rebuilt on runner changes), one-time "still running" bubble
-  - `index.ts`: close → hide, single-instance lock, `--hidden` start stays in tray, `quitting` flag
-  - `resources/icon.png` app icon (imported with `?asset`); runner now allows several change listeners
+  - Bundled converter in `resources/converter/` + `convert-cli.ahk`; `upgrade.ts`; IPC `upgrade:preview` / `upgrade:apply`
+  - `UpgradeDiff` (Monaco DiffEditor); Monaco icon font now loaded (`codicon.css` import + CSP `font-src file:`)
+  - Env `AHK_CANVAS_PROFILE` = separate profile, so a test copy can run next to the real app
 - User-visible impact:
-  - Closing the window keeps scripts running in the tray; Quit lives in the tray menu
+  - v1 scripts get an Upgrade button; you check the diff and choose Save or Cancel
 - Known risk/regression:
-  - Tray menu not click-tested by automation (built from the same data as the cards)
+  - Converter output may need hand fixes (it says so in `; V1toV2:` comments)
+  - Step 9 must ship `resources/converter` as extraResources (path code already expects `process.resourcesPath\converter`)
 
 ### Blockers/Questions
 
@@ -49,7 +50,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Step 8: v1 → v2 upgrade with before/after diff
+  - Step 9: package with electron-builder (include converter + icon; maybe admin terminal)
 
 ---
 
@@ -110,10 +111,13 @@ Electron main process
   - Settings override: later
 
 ### Upgrade (v1 → v2)
-- Uses the community **AHK-v2-script-converter** (github.com/mmikeww/AHK-v2-script-converter)
+- Uses the community **AHK-v2-script-converter** (github.com/mmikeww/AHK-v2-script-converter, Unlicense)
+- Bundled copy, pinned commit, only the files needed: `resources/converter/` (see its README to update)
+- Our wrapper `resources/converter/convert-cli.ahk` runs it with AHK v2, no windows (`gQCV2_Test := false` hides its progress GUI)
+- `src/main/upgrade.ts`: preview in a temp file (nothing saved) → apply = backup + save + clear any v1 pick; adds `#Requires AutoHotkey v2.0` if missing
 - Flow: convert → show **before/after diff** → user clicks Save or Cancel
 - Never overwrite without the user confirming
-- Keep a backup copy of the v1 file
+- Keep a backup copy of the v1 file: `scripts\backups\<name>.v1-backup-<date-time>.ahk`
 
 ---
 
@@ -133,7 +137,7 @@ Each step is small and testable. Finish + commit one before the next.
   - Launched at login (`--hidden` flag) → tray only, no window; launched by hand → show the window
   - "Run at startup" scripts start every time the app opens (by hand or at login). This is also how on/off is "remembered"
 - [x] **7. System tray** — close hides to tray; tray menu to show/quit
-- [ ] **8. v1 → v2 upgrade** — converter + before/after diff
+- [x] **8. v1 → v2 upgrade** — converter + before/after diff
 - [ ] **9. Package it** — Windows installer
 
 ---
@@ -143,6 +147,7 @@ Each step is small and testable. Finish + commit one before the next.
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
 - `resources/icon.png` — app + tray icon
+- `resources/converter/` — bundled v1 → v2 converter (pinned, Unlicense)
 - `scripts/` — the user's `.ahk` files (git-ignored except `.gitkeep`)
 - `src/main/` — Electron main process
   - `index.ts` — app start, window, close-to-tray, single instance
@@ -154,11 +159,12 @@ Each step is small and testable. Finish + commit one before the next.
   - `detectVersion.ts` — v1/v2 detection
   - `validateV2.ts` — load-only v2 check for scripts the rules can't place
   - `settings.ts` — load/save `settings.json`
+  - `upgrade.ts` — v1 → v2 convert preview + apply with backup
   - `startup.ts` — Windows login item + start "Run at startup" scripts
 - `src/preload/index.ts` — exposes `window.api` via contextBridge
 - `src/renderer/` — React UI
   - `App.tsx` — main page
-  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog, VersionBadge, SettingsDialog (later: UpgradeDiff)
+  - `components/` — ScriptCard, ScriptEditor, NewScriptDialog, VersionBadge, SettingsDialog, UpgradeDiff
   - `monaco/` — offline Monaco setup + AHK syntax colors
   - `components/ui/` — shared Button, Dialog, Toggle
 - `src/shared/types.ts` — types used by both sides (Script, Settings)
@@ -209,10 +215,10 @@ Each step is small and testable. Finish + commit one before the next.
 - Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
 - Only one copy of the app runs; opening it again shows the existing window
+- v1 cards have **Upgrade to v2…** → side-by-side diff (right side editable) → **Save as v2** or **Cancel**; v1 original backed up to `scripts\backups` first
 
 ### Planned
 - [ ] Delete (and rename) scripts
-- [ ] v1 → v2 upgrade with diff
 - [ ] Windows installer
 
 ---
@@ -237,6 +243,7 @@ Each step is small and testable. Finish + commit one before the next.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.
 - Packaging on Windows may need an admin terminal (code-sign tool extraction failed last time).
 - Testing the Windows startup toggle edits `HKCU\...\CurrentVersion\Run`: always switch it back off after a test.
+- A running dev copy blocks test copies (one-copy rule): set `AHK_CANVAS_PROFILE` to a temp folder for tests.
 - Test with copies: set `AHK_CANVAS_SCRIPTS` to a temp folder so real scripts aren't touched.
 - `monaco-editor` pins an old `dompurify`; `overrides` in package.json forces the patched one.
 - `scripts/*.ahk` are the user's own files: git-ignored, never delete them.

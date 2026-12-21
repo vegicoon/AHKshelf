@@ -33,6 +33,13 @@ export interface ScriptList {
   scripts: Script[]
 }
 
+/** Result of converting a v1 script (nothing saved yet). */
+export interface UpgradePreview {
+  before: string // the v1 code now
+  after: string // converted v2 code (lines with "; V1toV2:" are converter notes)
+  notes: string // anything the converter printed
+}
+
 /** Where the AutoHotkey exes are. null = not installed. */
 export interface AhkExes {
   v1: string | null
@@ -60,6 +67,8 @@ export interface Api {
     openFolder: () => Promise<void> // IPC: scripts:openFolder
     setVersion: (id: string, version: 'v1' | 'v2' | null) => Promise<void> // IPC: scripts:setVersion (null = back to auto)
     setRunAtStartup: (id: string, on: boolean) => Promise<void> // IPC: scripts:setRunAtStartup
+    previewUpgrade: (id: string) => Promise<UpgradePreview> // IPC: upgrade:preview (saves nothing)
+    applyUpgrade: (id: string, code: string) => Promise<string> // IPC: upgrade:apply → backup file path
   }
   app: {
     getLaunchAtStartup: () => Promise<boolean> // IPC: app:getLaunchAtStartup

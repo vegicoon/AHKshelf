@@ -15,7 +15,9 @@ const api: Api = {
     create: (name) => ipcRenderer.invoke('scripts:create', name),
     openFolder: () => ipcRenderer.invoke('scripts:openFolder'),
     setVersion: (id, version) => ipcRenderer.invoke('scripts:setVersion', id, version),
-    setRunAtStartup: (id, on) => ipcRenderer.invoke('scripts:setRunAtStartup', id, on)
+    setRunAtStartup: (id, on) => ipcRenderer.invoke('scripts:setRunAtStartup', id, on),
+    previewUpgrade: (id) => ipcRenderer.invoke('upgrade:preview', id),
+    applyUpgrade: (id, code) => ipcRenderer.invoke('upgrade:apply', id, code)
   },
   app: {
     getLaunchAtStartup: () => ipcRenderer.invoke('app:getLaunchAtStartup'),

@@ -9,6 +9,10 @@ import { createTray, tellHiddenToTray } from './tray'
 let win: BrowserWindow | null = null
 let quitting = false // true once the user really chose Quit
 
+// Testing: AHK_CANVAS_PROFILE gives a separate profile folder, so a test copy can run
+// next to your normal AHK Canvas (the one-copy rule is per profile).
+if (process.env['AHK_CANVAS_PROFILE']) app.setPath('userData', process.env['AHK_CANVAS_PROFILE'])
+
 // Only one AHK Canvas at a time. Opening it again just shows the first one.
 if (!app.requestSingleInstanceLock()) {
   app.quit()

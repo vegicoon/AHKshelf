@@ -14,6 +14,7 @@ interface Props {
   onRestart: () => void
   onVersionChange: (version: 'v1' | 'v2' | null) => void
   onRunAtStartupChange: (on: boolean) => void
+  onUpgrade: () => void // v1 → v2
 }
 
 function formatDate(iso: string): string {
@@ -35,7 +36,8 @@ export function ScriptCard({
   onToggle,
   onRestart,
   onVersionChange,
-  onRunAtStartupChange
+  onRunAtStartupChange,
+  onUpgrade
 }: Props) {
   return (
     <div
@@ -80,6 +82,12 @@ export function ScriptCard({
         />
         Run at startup
       </label>
+
+      {script.version === 'v1' && (
+        <Button onClick={onUpgrade} className="w-fit !px-2 !py-0.5 !text-xs">
+          Upgrade to v2…
+        </Button>
+      )}
 
       {edited && (
         <div className="flex items-center gap-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800">

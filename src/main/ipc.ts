@@ -4,6 +4,7 @@ import { getRunnerState, onRunnerChange, restartScript, runnerChanged, startScri
 import { createScript, getScriptsFolder, listScripts, readScript, saveScript } from './scripts'
 import { setRunAtStartup, setVersionOverride } from './settings'
 import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
+import { applyUpgrade, previewUpgrade } from './upgrade'
 
 // Every IPC channel lives here. Name them "area:action".
 export function registerIpc(): void {
@@ -26,6 +27,13 @@ export function registerIpc(): void {
   )
 
   ipcMain.handle('scripts:setRunAtStartup', (_e, id: string, on: boolean) => setRunAtStartup(id, on))
+
+  ipcMain.handle('upgrade:preview', (_e, id: string) => previewUpgrade(id))
+  ipcMain.handle('upgrade:apply', async (_e, id: string, code: string) => {
+    const backup = await applyUpgrade(id, code)
+    runnerChanged() // a running script may now be "edited"
+    return backup
+  })
 
   ipcMain.handle('app:getLaunchAtStartup', () => getLaunchAtStartup())
   ipcMain.handle('app:setLaunchAtStartup', (_e, on: boolean) => setLaunchAtStartup(on))
