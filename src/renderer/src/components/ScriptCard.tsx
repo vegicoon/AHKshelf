@@ -15,6 +15,7 @@ interface Props {
   onVersionChange: (version: 'v1' | 'v2' | null) => void
   onRunAtStartupChange: (on: boolean) => void
   onUpgrade: () => void // v1 → v2
+  onDelete: () => void // asks first (App shows the confirm pop-up)
 }
 
 function formatDate(iso: string): string {
@@ -37,7 +38,8 @@ export function ScriptCard({
   onRestart,
   onVersionChange,
   onRunAtStartupChange,
-  onUpgrade
+  onUpgrade,
+  onDelete
 }: Props) {
   return (
     <div
@@ -83,11 +85,21 @@ export function ScriptCard({
         Run at startup
       </label>
 
-      {script.version === 'v1' && (
-        <Button onClick={onUpgrade} className="w-fit !px-2 !py-0.5 !text-xs">
-          Upgrade to v2…
-        </Button>
-      )}
+      <div className="flex items-center gap-2">
+        {script.version === 'v1' && (
+          <Button onClick={onUpgrade} className="w-fit !px-2 !py-0.5 !text-xs">
+            Upgrade to v2…
+          </Button>
+        )}
+        <button
+          type="button"
+          onClick={onDelete}
+          className="ml-auto rounded px-1.5 py-0.5 text-xs text-slate-400 hover:bg-red-50 hover:text-red-700"
+          title={`Delete ${script.id}`}
+        >
+          Delete…
+        </button>
+      </div>
 
       {edited && (
         <div className="flex items-center gap-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800">

@@ -6,6 +6,7 @@ import { ScriptEditor } from './components/ScriptEditor'
 import { SettingsDialog } from './components/SettingsDialog'
 import { UpgradeDiff } from './components/UpgradeDiff'
 import { Button } from './components/ui/Button'
+import { Dialog } from './components/ui/Dialog'
 
 export default function App() {
   const [list, setList] = useState<ScriptList | null>(null)
@@ -15,6 +16,8 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [upgradingId, setUpgradingId] = useState<string | null>(null) // v1 script being upgraded
   const [notice, setNotice] = useState('') // short success message
+  const [deletingId, setDeletingId] = useState<string | null>(null) // asking "are you sure?"
+  const [deleteBusy, setDeleteBusy] = useState(false)
   const [runner, setRunner] = useState<RunnerState | null>(null) // what's running
 
   // Get runner state now, then listen for changes (a script may stop or crash by itself)
@@ -63,6 +66,21 @@ export default function App() {
     window.addEventListener('focus', refresh)
     return () => window.removeEventListener('focus', refresh)
   }, [refresh])
+
+  const deleteScript = async () => {
+    if (!deletingId) return
+    setDeleteBusy(true)
+    try {
+      await window.api.scripts.delete(deletingId)
+      setNotice(`${deletingId} was moved to the Recycle Bin.`)
+    } catch (e) {
+      setError(`Couldn't delete ${deletingId}: ${String(e).replace(/^.*?Error: /, '')}`)
+    } finally {
+      setDeleteBusy(false)
+      setDeletingId(null)
+      refresh()
+    }
+  }
 
   if (upgradingId) {
     return (
@@ -140,10 +158,28 @@ export default function App() {
                 onVersionChange={(v) => setVersion(s.id, v)}
                 onRunAtStartupChange={(on) => setRunAtStartup(s.id, on)}
                 onUpgrade={() => setUpgradingId(s.id)}
+                onDelete={() => setDeletingId(s.id)}
               />
             ))}
           </div>
         </>
+      )}
+
+      {deletingId && (
+        <Dialog title={`Delete ${deletingId}?`} onClose={() => !deleteBusy && setDeletingId(null)}>
+          <p className="text-sm text-slate-600">
+            It goes to the <b>Recycle Bin</b>, so you can get it back from there.
+            {runner?.running.includes(deletingId) && ' It is running, so it will be stopped first.'}
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button onClick={() => setDeletingId(null)} disabled={deleteBusy} autoFocus>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={deleteScript} disabled={deleteBusy}>
+              {deleteBusy ? 'Deleting…' : 'Delete'}
+            </Button>
+          </div>
+        </Dialog>
       )}
 
       {showSettings && <SettingsDialog exes={runner?.exes} onClose={() => setShowSettings(false)} />}

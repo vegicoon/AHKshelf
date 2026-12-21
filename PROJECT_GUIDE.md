@@ -31,17 +31,16 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: catch v2 warnings before saving an upgrade` (not pushed; on top of the step 8 commit)
-- Build step (1-9): 8 (fix)
+- Commit/PR: `feat: delete a script with a confirm pop-up` (not pushed; 2 step-8 commits also unpushed)
+- Build step (1-9): extra (between 8 and 9)
 - What changed (1-3 lines):
-  - New `checkV2.ts`: v2 `/Validate` through a wrapper so warnings come back as text (no hanging dialog); IPC `upgrade:check`
-  - Upgrade preview removes unreachable `return` lines and shows the v2 check (errors/warnings, re-checks while editing)
-  - `validateV2.ts` uses the wrapper with warnings off
+  - IPC `scripts:delete`: stop if running → `shell.trashItem` (Recycle Bin) → `removeScriptSettings`
+  - ScriptCard **Delete…** button; App confirm Dialog; Button `danger` variant
 - User-visible impact:
-  - Upgraded scripts no longer start with a "This line will never execute" warning; problems show before saving
+  - Scripts can be deleted from the app; they can be restored from the Recycle Bin
 - Known risk/regression:
-  - Converter output may still need hand fixes; the check panel shows what AHK finds
-  - Step 9 must ship `resources/converter` as extraResources (path code already expects `process.resourcesPath\\converter`)
+  - None known. Never hard-delete: always Recycle Bin
+  - Step 9 must ship `resources/converter` as extraResources
 
 ### Blockers/Questions
 
@@ -216,6 +215,7 @@ Each step is small and testable. Finish + commit one before the next.
 - Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
 - Only one copy of the app runs; opening it again shows the existing window
+- Each card has **Delete…** → "are you sure?" pop-up → stops it if running, moves the file to the **Recycle Bin**, forgets its settings
 - v1 cards have **Upgrade to v2…** → side-by-side diff (right side editable) → **Save as v2** or **Cancel**; v1 original backed up to `scripts\backups` first
 - The upgrade screen runs the AutoHotkey v2 check (runs no code) and lists errors/warnings with line links; it re-checks as you edit. Leftover unreachable `return` lines are taken out automatically
 

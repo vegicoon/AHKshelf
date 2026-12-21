@@ -80,6 +80,7 @@ export interface Api {
     save: (id: string, code: string) => Promise<void> // IPC: scripts:save
     create: (name: string) => Promise<string> // IPC: scripts:create → new script's id
     openFolder: () => Promise<void> // IPC: scripts:openFolder
+    delete: (id: string) => Promise<void> // IPC: scripts:delete (stops it, Recycle Bin, forgets its settings)
     setVersion: (id: string, version: 'v1' | 'v2' | null) => Promise<void> // IPC: scripts:setVersion (null = back to auto)
     setRunAtStartup: (id: string, on: boolean) => Promise<void> // IPC: scripts:setRunAtStartup
     previewUpgrade: (id: string) => Promise<UpgradePreview> // IPC: upgrade:preview (saves nothing)
