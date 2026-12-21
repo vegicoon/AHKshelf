@@ -114,6 +114,19 @@ export default function App() {
     return undefined
   }
 
+  // Does AHK Shelf itself start with Windows? Without it, "Run at startup" waits until the app is opened
+  const [launch, setLaunch] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!showSettings) window.api.app.getLaunchAtStartup().then(setLaunch, () => undefined) // may have changed in Settings
+  }, [showSettings])
+
+  const launchWithWindows = async () => {
+    const on = await window.api.app.setLaunchAtStartup(true)
+    setLaunch(on)
+    if (on) notify('success', 'AHK Shelf now starts with Windows, in the tray. You can turn that off in Settings.')
+    else notify('error', "Windows didn't allow that. Check Settings → Apps → Startup in Windows.")
+  }
+
   const setRunAtStartup = async (id: string, on: boolean) => {
     await window.api.scripts.setRunAtStartup(id, on)
     refresh()
@@ -377,6 +390,7 @@ export default function App() {
                   onRestart={async () => setRunner(await window.api.runner.restart(s.id))}
                   onVersionChange={(v) => setVersion(s.id, v)}
                   onRunAtStartupChange={(on) => setRunAtStartup(s.id, on)}
+                  onLaunchWithWindows={launch === false ? launchWithWindows : undefined}
                   onUpgrade={() => setUpgradingId(s.id)}
                   onDelete={() => setDeletingId(s.id)}
                 />

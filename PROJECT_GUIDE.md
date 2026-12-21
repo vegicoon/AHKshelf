@@ -31,15 +31,14 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: keep unsaved code through a shutdown or crash`
+- Commit/PR: `fix: say when "Run at startup" won't start with Windows`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `src/main/drafts.ts`: the editor's unsaved code is kept on disk half a second after typing
-  - The bell says which script has unsaved code from last time, and the editor opens it again
+  - Card shows a line under "Run at startup" when AHK Shelf itself doesn't start with Windows, with a link that turns it on
 - User-visible impact:
-  - A Windows shutdown or a crash no longer loses typed code
+  - It's clear when a "Run at startup" script really starts
 - Known risk/regression:
-  - Edits on the upgrade screen aren't kept (the v1 script itself is safe)
+  - None
 
 ### Blockers/Questions
 

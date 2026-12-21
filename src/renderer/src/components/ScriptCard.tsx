@@ -14,6 +14,7 @@ interface Props {
   onRestart: () => void
   onVersionChange: (version: 'v1' | 'v2' | null) => void
   onRunAtStartupChange: (on: boolean) => void
+  onLaunchWithWindows?: () => void // set when AHK Shelf itself doesn't start with Windows yet
   onUpgrade: () => void // v1 → v2
   onDelete: () => void // asks first (App shows the confirm pop-up)
 }
@@ -38,6 +39,7 @@ export function ScriptCard({
   onRestart,
   onVersionChange,
   onRunAtStartupChange,
+  onLaunchWithWindows,
   onUpgrade,
   onDelete
 }: Props) {
@@ -82,6 +84,14 @@ export function ScriptCard({
         />
         Run at startup
       </label>
+      {script.runAtStartup && onLaunchWithWindows && (
+        <p className="text-muted -mt-1 text-xs">
+          Starts when you open AHK Shelf.{' '}
+          <button type="button" onClick={onLaunchWithWindows} className="link-muted underline">
+            Start AHK Shelf with Windows too
+          </button>
+        </p>
+      )}
 
       <div className="flex items-center gap-2">
         {script.version === 'v1' && (
