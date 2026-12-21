@@ -1,13 +1,18 @@
 import { app } from 'electron'
 import { mkdir, readdir, readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { Script, ScriptList } from '../shared/types'
 
-/** Default scripts folder: Documents\AHK Canvas\scripts (Settings can change it later). */
-// AHK_CANVAS_SCRIPTS env var overrides it (handy for testing with sample scripts).
+/**
+ * Scripts live in a "scripts" folder inside the app's own folder.
+ * - Dev (npm run dev): <project>\scripts
+ * - Packaged app: next to AHK Canvas.exe (the app's own files are read-only)
+ * AHK_CANVAS_SCRIPTS env var overrides it (handy for testing with sample scripts).
+ */
 export function getScriptsFolder(): string {
   if (process.env['AHK_CANVAS_SCRIPTS']) return process.env['AHK_CANVAS_SCRIPTS']
-  return join(app.getPath('documents'), 'AHK Canvas', 'scripts')
+  const appFolder = app.isPackaged ? dirname(app.getPath('exe')) : app.getAppPath()
+  return join(appFolder, 'scripts')
 }
 
 /** Find the first comment line (";" style) to use as a short description. */

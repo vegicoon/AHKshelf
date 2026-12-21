@@ -7,3 +7,7 @@ release/
 *.log
 .env
 .claude/settings.local.json
+
+# Your own scripts stay on your PC, not on GitHub
+scripts/*
+!scripts/.gitkeep

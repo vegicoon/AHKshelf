@@ -16,7 +16,7 @@ Style rule: short bullets. No walls of text.
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
-| Script storage | Real `.ahk` files in `Documents\AHK Canvas\scripts` (env `AHK_CANVAS_SCRIPTS` overrides, for testing) |
+| Script storage | Real `.ahk` files in `scripts/` inside the app folder (dev: project root; packaged: next to the exe). Env `AHK_CANVAS_SCRIPTS` overrides, for testing. Git-ignored |
 | AHK versions | v1 and v2 (both supported, both labeled) |
 | Package manager | npm |
 | Dev command | `npm run dev` |
@@ -46,7 +46,7 @@ Style rule: short bullets. No walls of text.
 - Blocker:
   - None
 - Question:
-  - Is `Documents\AHK Canvas\scripts` the right default folder? (Settings can change it later)
+  - None
 - Needed from next LLM/human:
   - Step 3: create + edit with Monaco
 
@@ -128,6 +128,7 @@ Each step is small and testable. Finish + commit one before the next.
 
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
+- `scripts/` — the user's `.ahk` files (git-ignored except `.gitkeep`)
 - `src/main/` — Electron main process
   - `index.ts` — app start, window, tray
   - `ipc.ts` — all IPC handlers in one place
@@ -204,6 +205,7 @@ Each step is small and testable. Finish + commit one before the next.
 - AHK v1 and v2 may both be installed. Always pick the exe by the detected version.
 - The converter is itself an AHK v2 script. Check its README for how to run it from the command line.
 - Packaging on Windows may need an admin terminal (code-sign tool extraction failed last time).
+- `scripts/*.ahk` are the user's own files: git-ignored, never delete them.
 - `dist`/`dist_electron`/`out` build folders go in `.gitignore` (a 154MB exe once broke a push).
 - If `npm run dev` says "Electron uninstall", the Electron download was skipped. Run `npm install` again (the `postinstall` script downloads it).
 
