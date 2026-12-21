@@ -70,11 +70,18 @@ export function UpgradeDiff({ scriptId, onClose }: Props) {
     }
   }
 
+  const cancel = () => {
+    const code = editorRef.current?.getModifiedEditor().getValue()
+    const edited = !!preview && code !== undefined && code !== preview.after
+    if (edited && !window.confirm('You changed the v2 code. Leave without saving it?')) return
+    onClose(false)
+  }
+
   return (
     <div className="flex h-screen flex-col p-4">
       <div className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl">
       <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3">
-        <Button onClick={() => onClose(false)}>Cancel</Button>
+        <Button onClick={cancel} disabled={saving}>Cancel</Button>
         <h1 className="mr-auto font-semibold text-white">Upgrade {scriptId} to v2</h1>
         <Button variant="primary" onClick={save} disabled={!preview || saving}>
           {saving ? 'Saving…' : 'Save as v2'}

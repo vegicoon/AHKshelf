@@ -31,13 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `fix: show running scripts whose file was moved`
+- Commit/PR: `fix: ask before cancelling an edited upgrade`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - Runner state has `missing`: running scripts whose file is gone
-  - The main page and the tray menu show them with a Stop button
+  - `UpgradeDiff.tsx`: Cancel asks first if the v2 side was edited
 - User-visible impact:
-  - A script renamed or moved while running can still be stopped
+  - Edits on the upgrade screen can't be lost with one click
 - Known risk/regression:
   - None
 
