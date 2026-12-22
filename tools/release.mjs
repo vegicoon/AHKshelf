@@ -40,6 +40,7 @@ if (before.some((x) => !x.draft)) stop(`Version ${version} is already published.
 if (before.length > 1) stop(`There are ${before.length} drafts for ${version} on GitHub. Delete them, then try again.`)
 
 const builder = 'node_modules/electron-builder/cli.js'
+run('tools/connector.mjs')
 run('node_modules/electron-vite/bin/electron-vite.js', 'build')
 run(builder, '--win', '--publish', 'never')
 const files = names.map((n) => `dist/${n}`)

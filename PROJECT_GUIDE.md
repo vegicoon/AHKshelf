@@ -32,15 +32,15 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `test: add tests and run them on GitHub`
+- Commit/PR: `feat: let Claude write scripts through a connector`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - 33 tests for version detection, saving scripts, adding scripts and settings: `npm test`
-  - `.github/workflows/check.yml` runs types, tests and build at every push
+  - New connector for the Claude desktop app: list, read, check, add and change scripts
+  - New Settings switch "Let Claude write scripts" (off by default)
 - User-visible impact:
-  - None in the app. GitHub shows a green check or a red cross on each push
+  - Tell Claude what you want; the script appears in AHK Shelf, switched off, with a notice
 - Known risk/regression:
-  - None
+  - Tested with the official connector clients, not yet inside the Claude desktop app
 
 ### Blockers/Questions
 
@@ -78,7 +78,10 @@ Electron main process
    ├─ reads/writes .ahk files in the scripts folder
    ├─ starts/stops AutoHotkey.exe (child_process)
    ├─ saves settings.json (startup flags, v1/v2 picks)
-   └─ tray, start-with-Windows
+   ├─ tray, start-with-Windows
+   └─ claude.ts: named pipe (only when switched on in Settings)
+         ▲
+connector/server.ts, started by the Claude desktop app
 ```
 
 - UI **never** touches files or processes directly.
@@ -185,6 +188,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - `README.md`, `LICENSE` (MIT), `docs/screenshot.png` — what people see on GitHub. The screenshot uses made-up scripts and shows no private folders
 - `tests/` — tests. Ones that touch files import `tempApp.ts` first: it gives each test its own empty folder and blocks the real ones
 - `.github/workflows/check.yml` — the check GitHub runs at every push. It never publishes
+- `connector/` — the Claude connector: `server.ts` (the MCP tools and what Claude is told about writing scripts) + `manifest.json`. It only passes requests to the running app
+- `tools/connector.mjs` — `npm run connector`: packs it into `resources/claude/AHK-Shelf-for-Claude.mcpb` (git-ignored, made at every build)
 - `tools/release.mjs` — `npm run release`: build, upload as one draft, check
 - `build/installer.nsh` — "where to install" page + uninstall/update keeps the scripts folder
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
@@ -210,6 +215,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
   - `validateV2.ts` — load-only v2 check for scripts the rules can't place
   - `settings.ts` — load/save `settings.json`
   - `upgrade.ts` — v1 → v2 convert preview + apply with backup
+  - `backups.ts` — copies in `scripts\backups` (before an upgrade, before a change by Claude), 10 newest of each kind
+  - `claude.ts` — answers the Claude connector
   - `resources.ts` — `resourcePath()` for files in /resources (dev + packaged)
   - `updater.ts` — auto-update (check at start, download on click, restart)
   - `importScripts.ts` — copy existing .ahk files into the scripts folder (never overwrites)
@@ -222,6 +229,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
   - `monaco/` — offline Monaco setup + AHK syntax colors
   - `components/ui/` — shared Button, Dialog, Toggle
 - `src/shared/types.ts` — types used by both sides (Script, Settings)
+- `src/shared/claudePipe.ts` — pipe name + message format, used by the app and the connector (never by the UI)
 
 ---
 
@@ -272,7 +280,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - **Add existing scripts…** or drop `.ahk` files on the window → copied in, never overwrites
 - Bell with all notices; update notice with **Download and restart**
 - Window remembers its size and place
-- **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle + which AHK exes were found
+- **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle, "Let Claude write scripts" switch with setup steps, and which AHK exes were found
+- **Claude connector**: the user tells the Claude desktop app what they want, Claude writes the script and adds it. v2 code that AutoHotkey can't load is refused. Changing a script keeps a backup, and is refused if the file changed since Claude read it
 - Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
 - Only one copy of the app runs; opening it again shows the existing window
@@ -289,7 +298,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 ## LLM Context (Always Know)
 
-- No Express, no API server, no ports. Everything goes through IPC.
+- No Express, no API server, no ports. Everything goes through IPC. The one exception is the Claude connector's named pipe.
+- The Claude connector can't start, stop or delete scripts or turn on "Run at startup", on purpose: new code only runs when the user switches it on. Don't add that without asking Evie.
 - Script **code** lives in `.ahk` files. Script **settings** (run at startup, version override) live in `settings.json` in Electron's `userData` folder.
 - The file name is the script's ID.
 - Running scripts are tracked by process (`runner.ts`), also after a `Reload`.
@@ -298,6 +308,11 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 ---
 
 ## Common Pitfalls
+
+- The Claude app from the Microsoft Store doesn't open `.mcpb` files on a double-click, so Settings shows the file in File Explorer to drag in.
+- Files that a program started by the Store version of Claude writes under AppData can end up in Claude's private copy. That's why the connector asks the app to save, and never writes files itself.
+- The `.mcpb` zip must not contain folder entries (Claude's unpacker fails on them), and the connector must not use `console.log` (stdout is the line to Claude).
+- Installed connectors don't update with the app. After changing `connector/`, the new file has to be dragged into Claude again.
 
 - **Renamed from "AHK Canvas" to "AHK Shelf"** (2026-12-21, after 0.1.1), everything: app ID, package name, settings + install folders, repo, project folder. Windows sees it as a new app: 0.1.1 can't update to it, so uninstall the old one and copy scripts + `settings.json` over. Don't change the app ID, package name or repo again without a plan.
 - **Installer deletes its folder** on uninstall and on every auto-update unless `build/installer.nsh` keeps `scripts`. Never remove that macro. During the update the scripts sit in `<install folder>.scripts-keep`; never delete that folder, it can be the only copy.

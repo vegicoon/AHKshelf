@@ -85,6 +85,14 @@ export function setRunAtStartup(id: string, on: boolean): Promise<void> {
   })
 }
 
+/** Turn the Claude connector on/off. */
+export function setClaudeAllowed(on: boolean): Promise<void> {
+  return changeSettings((settings) => {
+    if (on) settings.claude = true
+    else delete settings.claude
+  })
+}
+
 /** Forget everything about a script (used when it's deleted). */
 export async function removeScriptSettings(id: string): Promise<void> {
   await changeSettings((settings) => {

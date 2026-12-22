@@ -48,6 +48,12 @@ export async function readText(path: string): Promise<string> {
   return decode(await readFile(path))
 }
 
+/** Bytes for a brand-new script: UTF-8, with a BOM if it has letters like é (see saveText). */
+export function newFileBytes(text: string): Buffer {
+  const clean = text.startsWith(BOM) ? text.slice(1) : text
+  return Buffer.from((/[^\x00-\x7f]/.test(clean) ? BOM : '') + clean, 'utf8')
+}
+
 /**
  * Save script code over an existing file.
  * UTF-16 files stay UTF-16. Everything else becomes UTF-8, with a BOM if it had one or has

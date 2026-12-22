@@ -6,18 +6,20 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",
-    "build": "electron-vite build",
+    "build": "npm run connector && electron-vite build",
+    "connector": "node tools/connector.mjs",
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p .",
     "test": "vitest run",
     "postinstall": "node node_modules/electron/install.js",
-    "package": "electron-vite build && electron-builder --win --publish never",
+    "package": "npm run build && electron-builder --win --publish never",
     "release": "node tools/release.mjs"
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@monaco-editor/react": "^4.7.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
@@ -27,13 +29,15 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "fflate": "^0.8.4",
     "monaco-editor": "^0.58.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "zod": "^4.6.7"
   },
   "overrides": {
     "dompurify": "^3.5.2",

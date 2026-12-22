@@ -5,6 +5,7 @@ dist_electron/
 release/
 *.exe
 *.log
+resources/claude/
 .env
 .claude/settings.local.json
 

@@ -4,6 +4,8 @@ import { forgetError, getRunnerState, onRunnerChange, restartScript, runnerChang
 import { createScript, getScriptsFolder, listScripts, readScript, saveScript, scriptPath } from './scripts'
 import { removeScriptSettings, setRunAtStartup, setVersionOverride } from './settings'
 import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
+import { allowClaude, isClaudeAllowed } from './claude'
+import { resourcePath } from './resources'
 import { checkV2Code } from './checkV2'
 import { checkImport, importScripts } from './importScripts'
 import { downloadUpdate, getUpdateState } from './updater'
@@ -81,6 +83,10 @@ export function registerIpc(): void {
   ipcMain.handle('app:version', () => app.getVersion())
   // Fixed address only: the page can't ask us to open anything else
   ipcMain.handle('app:openAhkWebsite', () => shell.openExternal('https://www.autohotkey.com'))
+
+  ipcMain.handle('claude:isAllowed', () => isClaudeAllowed())
+  ipcMain.handle('claude:allow', (_e, on: boolean) => allowClaude(on === true))
+  ipcMain.handle('claude:showConnector', () => shell.showItemInFolder(resourcePath('claude', 'AHK-Shelf-for-Claude.mcpb')))
 
   ipcMain.handle('update:state', () => getUpdateState())
   ipcMain.handle('update:download', () => downloadUpdate())

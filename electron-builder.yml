@@ -13,6 +13,8 @@ extraResources: # copied next to the app as plain files (AutoHotkey must read th
     to: converter
   - from: resources/no-tray-icon.ahk
     to: no-tray-icon.ahk
+  - from: resources/claude # made by tools/connector.mjs
+    to: claude
 win:
   target: nsis
   icon: resources/icon.png

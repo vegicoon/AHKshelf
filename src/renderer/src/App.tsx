@@ -114,6 +114,18 @@ export default function App() {
       .catch(() => undefined)
   }, [notify])
 
+  // Claude added or changed a script (Claude connector): show it, and say so
+  useEffect(
+    () =>
+      window.api.claude.onChange(({ id, action }) => {
+        refresh()
+        const text =
+          action === 'created' ? `Claude added ${id}. Have a look, then switch it on.` : `Claude changed ${id}. The old version is in scripts\\backups.`
+        notify('success', text, { label: 'Open it', run: () => setEditingId((open) => open ?? id) })
+      }),
+    [notify] // refresh never changes
+  )
+
   // The switch itself shows on/off; a script's own problems arrive as error notifications (above)
   const toggleScript = (id: string, on: boolean) =>
     attempt(`Couldn't ${on ? 'start' : 'stop'} ${id}`, async () =>

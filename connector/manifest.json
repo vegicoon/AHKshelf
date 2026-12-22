@@ -1,0 +1,25 @@
+{
+  "manifest_version": "0.3",
+  "name": "ahk-shelf",
+  "display_name": "AHK Shelf",
+  "version": "0.0.0",
+  "description": "Tell Claude what you want, and it writes the AutoHotkey script and puts it in AHK Shelf.",
+  "long_description": "Claude can list, read, write and change the scripts in AHK Shelf. AutoHotkey checks v2 code before it's saved, and AHK Shelf keeps a copy of a script before Claude changes it.\n\nClaude can't start, stop or delete scripts. You turn a new script on yourself in AHK Shelf.\n\nAHK Shelf must be open, with **Let Claude write scripts** turned on in its Settings.",
+  "author": { "name": "vegicoon", "url": "https://github.com/vegicoon" },
+  "homepage": "https://github.com/vegicoon/ahkShelf",
+  "license": "MIT",
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.mjs"] }
+  },
+  "tools": [
+    { "name": "list_scripts", "description": "List the scripts in AHK Shelf" },
+    { "name": "read_script", "description": "Read one script's code" },
+    { "name": "check_code", "description": "Let AutoHotkey check code without running or saving it" },
+    { "name": "create_script", "description": "Add a new script" },
+    { "name": "update_script", "description": "Change a script (keeps a backup)" }
+  ],
+  "compatibility": { "platforms": ["win32"], "runtimes": { "node": ">=20" } }
+}

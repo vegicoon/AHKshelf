@@ -2,8 +2,9 @@ import { app, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'node:path'
 import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
+import { startClaude } from './claude'
 import { startUpdateCheck } from './updater'
-import { stopAll } from './runner'
+import { runnerChanged, stopAll } from './runner'
 import { launchedAtLogin, startStartupScripts } from './startup'
 import { createTray, tellHiddenToTray } from './tray'
 import { hasUnsaved, setUnsaved } from './unsaved'
@@ -113,6 +114,10 @@ function start(): void {
   win = createWindow()
   createTray(showWindow, quit)
   startStartupScripts().catch((e) => console.error('Startup scripts:', e)) // scripts with "Run at startup" on
+  startClaude((change) => {
+    runnerChanged() // the tray menu lists scripts; a running one may now be "edited"
+    win?.webContents.send('claude:changed', change)
+  }).catch((e) => console.error('Claude connector:', e))
   startUpdateCheck() // installed app only
 }
 

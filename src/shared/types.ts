@@ -11,6 +11,13 @@ export interface ScriptSettings {
 /** settings.json in Electron's userData folder. */
 export interface Settings {
   scripts: Record<string, ScriptSettings>
+  claude?: boolean // the Claude connector may add and change scripts
+}
+
+/** Claude added or changed a script through the connector. */
+export interface ClaudeChange {
+  id: string
+  action: 'created' | 'updated'
 }
 
 /** One .ahk file in the scripts folder. The file name is its ID. */
@@ -110,6 +117,12 @@ export interface Api {
     setLaunchAtStartup: (on: boolean) => Promise<boolean> // IPC: app:setLaunchAtStartup → the real new value
     version: () => Promise<string> // IPC: app:version
     openAhkWebsite: () => Promise<void> // IPC: app:openAhkWebsite (https://www.autohotkey.com)
+  }
+  claude: {
+    isAllowed: () => Promise<boolean> // IPC: claude:isAllowed
+    allow: (on: boolean) => Promise<void> // IPC: claude:allow (the switch in Settings)
+    showConnector: () => Promise<void> // IPC: claude:showConnector (the .mcpb file, in File Explorer)
+    onChange: (fn: (change: ClaudeChange) => void) => () => void // event: claude:changed; returns unsubscribe
   }
   update: {
     state: () => Promise<UpdateState> // IPC: update:state

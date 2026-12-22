@@ -1,15 +1,14 @@
-import { shell } from 'electron'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { constants } from 'node:fs'
-import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { UpgradePreview } from '../shared/types'
 import { findAhkExes } from './ahkExes'
+import { backUp, tidyBackups } from './backups'
 import { resourcePath } from './resources'
 import { checkV2Code, removeUnreachableReturns } from './checkV2'
-import { getScriptsFolder, readScript, saveScript, scriptPath } from './scripts'
+import { getScriptsFolder, readScript, saveScript } from './scripts'
 import { setVersionOverride } from './settings'
 
 // v1 → v2 upgrade using the community converter bundled in resources/converter
@@ -87,33 +86,9 @@ export async function applyUpgrade(id: string, newCode: string, before: string):
   if ((await readScript(id)) !== before) {
     throw new Error(CHANGED)
   }
-  const backups = join(getScriptsFolder(), 'backups')
-  await mkdir(backups, { recursive: true })
-  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
-  const base = join(backups, `${id.replace(/\.ahk$/i, '')}.v1-backup-${stamp}`)
-  let backup = `${base}.ahk`
-  for (let n = 2; ; n++) {
-    try {
-      await copyFile(scriptPath(id), backup, constants.COPYFILE_EXCL) // never replace an earlier backup
-      break
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e
-      backup = `${base} (${n}).ahk`
-    }
-  }
-
+  const backup = await backUp(id, 'v1-backup')
   if (!(await saveScript(id, newCode, before))) throw new Error(CHANGED)
   await setVersionOverride(id, null) // it's v2 now; drop any old "v1" pick
-  await tidyBackups(backups, id).catch(() => undefined) // the upgrade itself worked; tidying can wait
+  await tidyBackups(id, 'v1-backup').catch(() => undefined) // the upgrade itself worked; tidying can wait
   return backup
-}
-
-const KEEP_BACKUPS = 10
-
-/** Keep a script's 10 newest backups; older ones go to the Recycle Bin. */
-async function tidyBackups(folder: string, id: string): Promise<void> {
-  const start = `${id.replace(/\.ahk$/i, '')}.v1-backup-`.toLowerCase()
-  const mine = (await readdir(folder)).filter((f) => f.toLowerCase().startsWith(start) && /\.ahk$/i.test(f))
-  mine.sort().reverse() // the date and time are in the name, so this is newest first
-  for (const old of mine.slice(KEEP_BACKUPS)) await shell.trashItem(join(folder, old))
 }

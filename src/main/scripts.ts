@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import type { AhkVersion, Script, ScriptList, Settings } from '../shared/types'
 import { detectVersion, guessFromSyntax } from './detectVersion'
 import { loadSettings } from './settings'
-import { readText, saveText } from './textFiles'
+import { newFileBytes, readText, saveText } from './textFiles'
 import { isValidV2 } from './validateV2'
 
 /**
@@ -161,15 +161,20 @@ export async function saveScript(id: string, code: string, expected: string | nu
   return true
 }
 
-/** Make a new script file. Returns its ID. Fails if the name is taken. */
-export async function createScript(name: string, version: 'v1' | 'v2'): Promise<string> {
+/** Make a new script with the starter code. Returns its ID. Fails if the name is taken. */
+export function createScript(name: string, version: 'v1' | 'v2'): Promise<string> {
+  return addScript(name, newScriptCode(version))
+}
+
+/** Make a new script file with this code. Returns its ID. Fails if the name is taken. */
+export async function addScript(name: string, code: string): Promise<string> {
   const clean = name.trim().replace(/\.ahk$/i, '')
   if (!clean) throw new Error('Please type a name.')
   const id = `${clean}.ahk`
   const path = scriptPath(id)
   await mkdir(getScriptsFolder(), { recursive: true })
   try {
-    await writeFile(path, newScriptCode(version), { encoding: 'utf8', flag: 'wx' }) // wx = fail if exists
+    await writeFile(path, newFileBytes(code), { flag: 'wx' }) // wx = fail if exists
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'EEXIST') {
       throw new Error(`A script called "${clean}" already exists.`)
