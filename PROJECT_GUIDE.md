@@ -31,12 +31,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `docs: bring the project guide up to date`
+- Commit/PR: `docs: add a README and the MIT license`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - Status, build plan, features and folder map match version 0.2.3
+  - New `README.md` with a screenshot, and `LICENSE` (MIT)
 - User-visible impact:
-  - None in the app
+  - The GitHub page now explains the app, how to install it and how to build it
 - Known risk/regression:
   - None
 
@@ -47,7 +47,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Evie decides on: README + license, automatic checks and tests on GitHub, signing the installer
+  - Evie decides on: automatic checks and tests on GitHub, signing the installer
 
 ---
 
@@ -180,6 +180,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `electron-builder.yml` — installer settings (NSIS, per-user, publish to GitHub)
+- `README.md`, `LICENSE` (MIT), `docs/screenshot.png` — what people see on GitHub. The screenshot uses made-up scripts and shows no private folders
 - `tools/release.mjs` — `npm run release`: build, upload as one draft, check
 - `build/installer.nsh` — "where to install" page + uninstall/update keeps the scripts folder
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
@@ -277,7 +278,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 ### Planned
 - [ ] Rename scripts
-- [ ] Evie decides: README + license, automatic checks and tests on GitHub, linting, signing the installer
+- [ ] Evie decides: automatic checks and tests on GitHub, linting, signing the installer
 - [ ] Keep edits on the upgrade screen through a shutdown (the editor already does)
 
 ---
