@@ -32,15 +32,14 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `feat: let Claude write scripts through a connector`
+- Commit/PR: `chore: release 0.3.0`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New connector for the Claude desktop app: list, read, check, add and change scripts
-  - New Settings switch "Let Claude write scripts" (off by default)
+  - Version 0.3.0: Claude connector
 - User-visible impact:
-  - Tell Claude what you want; the script appears in AHK Shelf, switched off, with a notice
+  - Installed copies can update once it's published
 - Known risk/regression:
-  - Tested with the official connector clients, not yet inside the Claude desktop app
+  - None
 
 ### Blockers/Questions
 
