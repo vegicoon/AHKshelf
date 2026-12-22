@@ -87,3 +87,14 @@ test('adding existing scripts copies them and never overwrites', async () => {
   expect([await readScript('a.ahk'), await readScript('a (2).ahk')]).toEqual(['old', 'new'])
   expect(readFileSync(join(other, 'a.ahk'), 'utf8')).toBe('new') // the original stays
 })
+
+test.each(['CON', 'nul.ahk', 'com1', 'Aux.test'])('new scripts can not be called %s', async (name) => {
+  await expect(createScript(name, 'v2')).rejects.toThrow('for itself')
+  expect(readdirSync(temp.scripts)).toEqual([])
+})
+
+test('names that only look like those, or have a space at the end, are fine', async () => {
+  put('my script .ahk', 'x')
+  expect(await readScript('my script .ahk')).toBe('x')
+  for (const name of ['Console', 'com10', 'my con']) expect(await createScript(name, 'v2')).toBe(`${name}.ahk`)
+})

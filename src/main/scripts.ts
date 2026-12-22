@@ -166,10 +166,15 @@ export function createScript(name: string, version: 'v1' | 'v2'): Promise<string
   return addScript(name, newScriptCode(version))
 }
 
+// Windows keeps these names for itself, also with something after a dot (CON.ahk).
+// Windows 11 allows them, but older versions can't open such a file.
+const WINDOWS_NAMES = /^(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])\s*(\.|$)/i
+
 /** Make a new script file with this code. Returns its ID. Fails if the name is taken. */
 export async function addScript(name: string, code: string): Promise<string> {
   const clean = name.trim().replace(/\.ahk$/i, '')
   if (!clean) throw new Error('Please type a name.')
+  if (WINDOWS_NAMES.test(clean)) throw new Error(`Windows keeps the name "${clean}" for itself. Please pick another one.`)
   const id = `${clean}.ahk`
   const path = scriptPath(id)
   await mkdir(getScriptsFolder(), { recursive: true })
