@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Shelf |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Steps 1–10 done. Version 0.2.3 is installed and published on GitHub |
+| Status | Steps 1–10 done. Version 0.3.1 is published on GitHub (22 Dec 2026) |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -32,13 +32,12 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-22
-- Commit/PR: `fix: look for AutoHotkey less often`
+- Commit/PR: `test: cover running, upgrading and the Claude pipe`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - The app remembers where AutoHotkey was found, and looks again on start, Refresh, window focus and before running or checking a script
-  - Same version (0.3.1, not released yet): AutoHotkey folder setting, sandbox on, GitHub actions pinned
+  - After 0.3.1, not released yet: v1 code from Claude is checked too, new scripts can't get names Windows keeps for itself (CON, NUL...), more tests
 - User-visible impact:
-  - Less waiting when the chosen AutoHotkey folder is on a slow or sleeping drive
+  - Claude finds more of its own mistakes in v1 scripts
 - Known risk/regression:
   - The sandbox can only be tested by running the app: GitHub's check doesn't open a window. After an Electron update or a preload change, test by hand: open and save a script, drop in an `.ahk` file, switch a script on and off
 
@@ -187,7 +186,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `electron-builder.yml` — installer settings (NSIS, per-user, publish to GitHub)
 - `README.md`, `LICENSE` (MIT), `docs/screenshot.png` — what people see on GitHub. The screenshot uses made-up scripts and shows no private folders
-- `tests/` — tests. Ones that touch files import `tempApp.ts` first: it gives each test its own empty folder and blocks the real ones
+- `tests/` — tests. Ones that touch files import `tempApp.ts` first: it gives each test its own empty folder and blocks the real ones. Ones that start real AutoHotkey import `realAhk.ts` too: they're skipped without AutoHotkey v1 and v2, but not on GitHub, where the check downloads both
 - `.github/workflows/check.yml` — the check GitHub runs at every push. It never publishes. Its actions are pinned to exact commits; `.github/dependabot.yml` makes GitHub open a pull request when there are newer ones
 - `connector/` — the Claude connector: `server.ts` (the MCP tools and what Claude is told about writing scripts) + `manifest.json`. It only passes requests to the running app
 - `tools/connector.mjs` — `npm run connector`: packs it into `resources/claude/AHK-Shelf-for-Claude.mcpb` (git-ignored, made at every build)
@@ -284,7 +283,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - Bell with all notices; update notice with **Download and restart**
 - Window remembers its size and place
 - **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle, "Let Claude write scripts" switch with an **Add to Claude** button, and which AHK exes were found, with **Choose folder…**
-- **Claude connector**: the user tells the Claude desktop app what they want, Claude writes the script and adds it. v2 code that AutoHotkey can't load is refused. Changing a script keeps a backup, and is refused if the file changed since Claude read it
+- **Claude connector**: the user tells the Claude desktop app what they want, Claude writes the script and adds it. Code that AutoHotkey can't load is refused, v2 (`/Validate`) and v1 (`/iLib NUL`, finds less). Neither runs the code. Changing a script keeps a backup, and is refused if the file changed since Claude read it
 - Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
 - Only one copy of the app runs; opening it again shows the existing window

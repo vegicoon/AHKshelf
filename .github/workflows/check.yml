@@ -24,5 +24,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      # The official AutoHotkey, for the tests that start real scripts. Checked against known sha256 codes.
+      - name: Get AutoHotkey
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $from = 'https://github.com/AutoHotkey/AutoHotkey/releases/download'
+          $ahk = "$env:RUNNER_TEMP\ahk"
+          function Assert-Hash($file, $sha256) {
+            if ((Get-FileHash $file).Hash -ne $sha256) { throw "$file is not the file we expect" }
+          }
+          Invoke-WebRequest "$from/v2.0.35/AutoHotkey_2.0.35.zip" -OutFile v2.zip
+          Assert-Hash v2.zip 'd7f5b40cfadcdab20cf3f1534d0a27bc7cc1a269731e4c4dad8525ca018f1e45'
+          Expand-Archive v2.zip "$ahk\v2"
+          Invoke-WebRequest "$from/v1.1.37.02/AutoHotkey_1.1.37.02.zip" -OutFile v1.zip
+          Expand-Archive v1.zip "$ahk\v1.1.37.02"
+          Assert-Hash "$ahk\v1.1.37.02\AutoHotkeyU64.exe" 'effdea83c6b7a1dc2ce9e9d40e91dfd59bed9fcbd580903423648b7ca97d9696'
+          "AHK_FOR_TESTS=$ahk" >> $env:GITHUB_ENV
       - run: npm test
       - run: npm run build
