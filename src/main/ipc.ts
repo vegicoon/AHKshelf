@@ -5,7 +5,7 @@ import { createScript, getScriptsFolder, listScripts, readScript, saveScript, sc
 import { removeScriptSettings, setRunAtStartup, setVersionOverride } from './settings'
 import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
 import { allowClaude, isClaudeAllowed } from './claude'
-import { resourcePath } from './resources'
+import { addToClaude } from './addToClaude'
 import { checkV2Code } from './checkV2'
 import { checkImport, importScripts } from './importScripts'
 import { downloadUpdate, getUpdateState } from './updater'
@@ -86,7 +86,7 @@ export function registerIpc(): void {
 
   ipcMain.handle('claude:isAllowed', () => isClaudeAllowed())
   ipcMain.handle('claude:allow', (_e, on: boolean) => allowClaude(on === true))
-  ipcMain.handle('claude:showConnector', () => shell.showItemInFolder(resourcePath('claude', 'AHK-Shelf-for-Claude.mcpb')))
+  ipcMain.handle('claude:add', () => addToClaude())
 
   ipcMain.handle('update:state', () => getUpdateState())
   ipcMain.handle('update:download', () => downloadUpdate())

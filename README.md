@@ -26,8 +26,8 @@ Your scripts are normal `.ahk` files in the app's `scripts` folder. **Open scrip
 
 Tell the [Claude desktop app](https://claude.com/download) what you want, like "make Ctrl + Alt + N open Notepad", and it adds the script to AHK Shelf.
 
-1. In AHK Shelf, open **Settings** and turn on **Let Claude write scripts**. Click **Show the connector file**.
-2. In the Claude desktop app, open **Settings**, then **Extensions**. Drag the file onto that page and click **Install**.
+1. In AHK Shelf, open **Settings** and turn on **Let Claude write scripts**. Click **Add to Claude**.
+2. The Claude desktop app opens. Click **Install** there.
 3. Start a new chat and ask for a script. Keep AHK Shelf open.
 
 Claude can read, add and change your scripts, and the code it reads goes to Claude. It can't start, stop or delete them: you switch a new script on yourself. Before a change, the old version is saved in `scripts\backups`.

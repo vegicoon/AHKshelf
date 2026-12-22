@@ -121,7 +121,7 @@ export interface Api {
   claude: {
     isAllowed: () => Promise<boolean> // IPC: claude:isAllowed
     allow: (on: boolean) => Promise<void> // IPC: claude:allow (the switch in Settings)
-    showConnector: () => Promise<void> // IPC: claude:showConnector (the .mcpb file, in File Explorer)
+    add: () => Promise<boolean> // IPC: claude:add (opens Claude's Install window; false = Claude not found, file shown in File Explorer)
     onChange: (fn: (change: ClaudeChange) => void) => () => void // event: claude:changed; returns unsubscribe
   }
   update: {

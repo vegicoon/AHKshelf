@@ -16,6 +16,7 @@ export function SettingsDialog({ exes, onClose }: Props) {
   const [error, setError] = useState('')
   const [claude, setClaude] = useState<boolean | null>(null) // may the Claude connector write scripts?
   const [claudeError, setClaudeError] = useState('')
+  const [claudeAdd, setClaudeAdd] = useState<'opened' | 'notFound' | null>(null) // after "Add to Claude"
 
   useEffect(() => {
     window.api.app.getLaunchAtStartup().then(setLaunch, () => setError("Couldn't read this setting from Windows."))
@@ -70,20 +71,30 @@ export function SettingsDialog({ exes, onClose }: Props) {
           </label>
           {claude && (
             <div className="glass rounded-2xl p-3 text-xs text-slate-300">
-              <p className="mb-1 font-medium text-slate-200">Set it up once</p>
-              <ol className="mb-2 list-decimal pl-4">
-                <li>In the Claude desktop app, open Settings, then Extensions.</li>
-                <li>Drag the connector file onto that page and click Install.</li>
-                <li>In a new chat, ask for a script. Keep AHK Shelf open.</li>
-              </ol>
+              <p className="mb-2">
+                Set it up once: click the button, then <b>Install</b> in Claude. After that, ask for a script in a new
+                chat. Keep AHK Shelf open.
+              </p>
               <Button
                 small
-                onClick={() =>
-                  window.api.claude.showConnector().catch((e) => setClaudeError(`Couldn't show the file: ${errorText(e)}`))
-                }
+                onClick={async () => {
+                  try {
+                    setClaudeAdd((await window.api.claude.add()) ? 'opened' : 'notFound')
+                    setClaudeError('')
+                  } catch (e) {
+                    setClaudeError(`Couldn't open Claude: ${errorText(e)}`)
+                  }
+                }}
               >
-                Show the connector file
+                Add to Claude
               </Button>
+              {claudeAdd === 'opened' && <p className="mt-2">Claude is opening. Click Install there.</p>}
+              {claudeAdd === 'notFound' && (
+                <p className="mt-2">
+                  Couldn't find the Claude desktop app. If you have it, open its window and drag the file from File
+                  Explorer onto it.
+                </p>
+              )}
             </div>
           )}
           {claudeError && <p className="box-error">{claudeError}</p>}

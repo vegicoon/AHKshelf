@@ -216,6 +216,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
   - `upgrade.ts` — v1 → v2 convert preview + apply with backup
   - `backups.ts` — copies in `scripts\backups` (before an upgrade, before a change by Claude), 10 newest of each kind
   - `claude.ts` — answers the Claude connector
+  - `addToClaude.ts` — the **Add to Claude** button: opens the connector file in the Claude app
   - `resources.ts` — `resourcePath()` for files in /resources (dev + packaged)
   - `updater.ts` — auto-update (check at start, download on click, restart)
   - `importScripts.ts` — copy existing .ahk files into the scripts folder (never overwrites)
@@ -279,7 +280,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - **Add existing scripts…** or drop `.ahk` files on the window → copied in, never overwrites
 - Bell with all notices; update notice with **Download and restart**
 - Window remembers its size and place
-- **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle, "Let Claude write scripts" switch with setup steps, and which AHK exes were found
+- **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle, "Let Claude write scripts" switch with an **Add to Claude** button, and which AHK exes were found
 - **Claude connector**: the user tells the Claude desktop app what they want, Claude writes the script and adds it. v2 code that AutoHotkey can't load is refused. Changing a script keeps a backup, and is refused if the file changed since Claude read it
 - Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
@@ -308,10 +309,11 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 ## Common Pitfalls
 
-- The Claude app from the Microsoft Store doesn't open `.mcpb` files on a double-click, so Settings shows the file in File Explorer to drag in.
+- The Claude app from the Microsoft Store doesn't open `.mcpb` files on a double-click, so **Add to Claude** in Settings starts Claude with the file (`addToClaude.ts`). If Claude isn't found, it shows the file in File Explorer to drag in.
+- The connector can't move to Claude's Plugins page as a plugin: a plugin's local connector doesn't work in Claude's normal chat, only in Cowork and Claude Code (Claude docs, 2026-12-22). As an extension it works in chat, and it's still listed under "Your plugins".
 - Files that a program started by the Store version of Claude writes under AppData can end up in Claude's private copy. That's why the connector asks the app to save, and never writes files itself.
 - The `.mcpb` zip must not contain folder entries (Claude's unpacker fails on them), and the connector must not use `console.log` (stdout is the line to Claude).
-- Installed connectors don't update with the app. After changing `connector/`, the new file has to be dragged into Claude again.
+- Installed connectors don't update with the app. After changing `connector/`, click **Add to Claude** again.
 
 - **Renamed from "AHK Canvas" to "AHK Shelf"** (2026-12-21, after 0.1.1), everything: app ID, package name, settings + install folders, repo, project folder. Windows sees it as a new app: 0.1.1 can't update to it, so uninstall the old one and copy scripts + `settings.json` over. Don't change the app ID, package name or repo again without a plan.
 - **Installer deletes its folder** on uninstall and on every auto-update unless `build/installer.nsh` keeps `scripts`. Never remove that macro. During the update the scripts sit in `<install folder>.scripts-keep`; never delete that folder, it can be the only copy.

@@ -39,7 +39,7 @@ const api: Api = {
   claude: {
     isAllowed: () => ipcRenderer.invoke('claude:isAllowed'),
     allow: (on) => ipcRenderer.invoke('claude:allow', on),
-    showConnector: () => ipcRenderer.invoke('claude:showConnector'),
+    add: () => ipcRenderer.invoke('claude:add'),
     onChange: (fn) => {
       const listener = (_e: Electron.IpcRendererEvent, change: ClaudeChange) => fn(change)
       ipcRenderer.on('claude:changed', listener)
