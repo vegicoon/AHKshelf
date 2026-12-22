@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
@@ -21,7 +21,8 @@ vi.mock('electron', () => ({
 export const temp = { root: '', scripts: '', settings: '' }
 
 beforeEach(() => {
-  temp.root = mkdtempSync(join(tmpdir(), 'ahk-shelf-test-'))
+  // The full path: on GitHub, Windows gives a short one (C:\Users\RUNNER~1), and AutoHotkey reports the full one
+  temp.root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ahk-shelf-test-')))
   temp.scripts = join(temp.root, 'scripts')
   temp.settings = join(temp.root, 'settings.json')
   mkdirSync(temp.scripts)
