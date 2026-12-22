@@ -5,6 +5,7 @@ import { createScript, getScriptsFolder, listScripts, readScript, saveScript, sc
 import { removeScriptSettings, setRunAtStartup, setVersionOverride } from './settings'
 import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
 import { allowClaude, isClaudeAllowed } from './claude'
+import { chooseAhkFolder, resetAhkFolder } from './chooseAhk'
 import { addToClaude } from './addToClaude'
 import { checkV2Code } from './checkV2'
 import { checkImport, importScripts } from './importScripts'
@@ -83,6 +84,15 @@ export function registerIpc(): void {
   ipcMain.handle('app:version', () => app.getVersion())
   // Fixed address only: the page can't ask us to open anything else
   ipcMain.handle('app:openAhkWebsite', () => shell.openExternal('https://www.autohotkey.com'))
+
+  ipcMain.handle('ahk:chooseFolder', async (e) => {
+    await chooseAhkFolder(BrowserWindow.fromWebContents(e.sender))
+    runnerChanged()
+  })
+  ipcMain.handle('ahk:resetFolder', async () => {
+    await resetAhkFolder()
+    runnerChanged()
+  })
 
   ipcMain.handle('claude:isAllowed', () => isClaudeAllowed())
   ipcMain.handle('claude:allow', (_e, on: boolean) => allowClaude(on === true))

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, Menu } from 'electron'
 import { join } from 'node:path'
 import icon from '../../resources/icon.png?asset'
+import { loadAhkFolder } from './chooseAhk'
 import { registerIpc } from './ipc'
 import { startClaude } from './claude'
 import { startUpdateCheck } from './updater'
@@ -67,7 +68,7 @@ function createWindow(): BrowserWindow {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true, // keep on: UI can't touch Node directly
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true // the page and preload get no Node access; everything goes through IPC
     }
   })
 
@@ -109,7 +110,8 @@ function createWindow(): BrowserWindow {
   return w
 }
 
-function start(): void {
+async function start(): Promise<void> {
+  await loadAhkFolder() // before any script starts
   registerIpc()
   win = createWindow()
   createTray(showWindow, quit)

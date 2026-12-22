@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, statSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { AhkVersion, RunnerState } from '../shared/types'
-import { findAhkExes } from './ahkExes'
+import { ahkFolderState, findAhkExes } from './ahkExes'
 import { resourcePath } from './resources'
 import { runVersion, scriptPath } from './scripts'
 import { endReloaded, endReloadedNow, findReloaded, isAlive } from './successor'
@@ -62,7 +62,8 @@ export function getRunnerState(): RunnerState {
     edited: [...running].filter(([id, r]) => ![0, r.fileTime].includes(fileTime(id))).map(([id]) => id),
     missing: [...running.keys()].filter((id) => !existsSync(scriptPath(id))),
     errors: Object.fromEntries(errors),
-    exes: findAhkExes()
+    exes: findAhkExes(),
+    ahkFolder: ahkFolderState()
   }
 }
 

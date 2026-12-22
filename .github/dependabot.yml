@@ -1,0 +1,7 @@
+# GitHub looks for newer versions of the actions in check.yml and opens a pull request for them
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -12,6 +12,7 @@ export interface ScriptSettings {
 export interface Settings {
   scripts: Record<string, ScriptSettings>
   claude?: boolean // the Claude connector may add and change scripts
+  ahkFolder?: string // where to look for AutoHotkey first (picked in Settings)
 }
 
 /** Claude added or changed a script through the connector. */
@@ -75,6 +76,12 @@ export interface AhkExes {
   v2: string | null
 }
 
+/** The AutoHotkey folder picked in Settings. */
+export interface AhkFolder {
+  path: string
+  works: boolean // false: AutoHotkey isn't in it (any more), so only the usual places are used
+}
+
 /** What's running right now. */
 export interface RunnerState {
   running: string[] // script IDs that are on
@@ -82,6 +89,7 @@ export interface RunnerState {
   missing: string[] // running scripts whose file was renamed, moved or deleted outside the app
   errors: Record<string, string> // script ID → last error message
   exes: AhkExes
+  ahkFolder: AhkFolder | null // null = none picked
 }
 
 export interface Api {
@@ -117,6 +125,8 @@ export interface Api {
     setLaunchAtStartup: (on: boolean) => Promise<boolean> // IPC: app:setLaunchAtStartup → the real new value
     version: () => Promise<string> // IPC: app:version
     openAhkWebsite: () => Promise<void> // IPC: app:openAhkWebsite (https://www.autohotkey.com)
+    chooseAhkFolder: () => Promise<void> // IPC: ahk:chooseFolder (folder picker)
+    resetAhkFolder: () => Promise<void> // IPC: ahk:resetFolder (only the usual places)
   }
   claude: {
     isAllowed: () => Promise<boolean> // IPC: claude:isAllowed

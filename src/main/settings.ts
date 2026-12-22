@@ -93,6 +93,14 @@ export function setClaudeAllowed(on: boolean): Promise<void> {
   })
 }
 
+/** Remember the AutoHotkey folder the user picked, or null for only the usual places. */
+export function saveAhkFolder(folder: string | null): Promise<void> {
+  return changeSettings((settings) => {
+    if (folder) settings.ahkFolder = folder
+    else delete settings.ahkFolder
+  })
+}
+
 /** Forget everything about a script (used when it's deleted). */
 export async function removeScriptSettings(id: string): Promise<void> {
   await changeSettings((settings) => {

@@ -34,7 +34,9 @@ const api: Api = {
     getLaunchAtStartup: () => ipcRenderer.invoke('app:getLaunchAtStartup'),
     setLaunchAtStartup: (on) => ipcRenderer.invoke('app:setLaunchAtStartup', on),
     version: () => ipcRenderer.invoke('app:version'),
-    openAhkWebsite: () => ipcRenderer.invoke('app:openAhkWebsite')
+    openAhkWebsite: () => ipcRenderer.invoke('app:openAhkWebsite'),
+    chooseAhkFolder: () => ipcRenderer.invoke('ahk:chooseFolder'),
+    resetAhkFolder: () => ipcRenderer.invoke('ahk:resetFolder')
   },
   claude: {
     isAllowed: () => ipcRenderer.invoke('claude:isAllowed'),

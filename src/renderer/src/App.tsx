@@ -57,7 +57,7 @@ export default function App() {
         'error',
         `AutoHotkey ${missing.join(' and ')} ${missing.length > 1 ? "aren't" : "isn't"} installed, so ${
           missing.length > 1 ? 'those' : missing[0]
-        } scripts can't run. Get it from autohotkey.com, then press Refresh.`,
+        } scripts can't run. Get it from autohotkey.com and press Refresh, or choose its folder in Settings if you already have it.`,
         { label: 'Open autohotkey.com', run: openWebsite }
       )
     }
@@ -136,9 +136,10 @@ export default function App() {
   const blockedReason = (s: Script): string | undefined => {
     if (!runner) return undefined
     if (s.version === 'unknown') return "Can't tell if this is v1 or v2. Pick one on the ? badge."
-    if (s.version === 'v1' && !runner.exes.v1) return "AutoHotkey v1 is not installed, so this v1 script can't run."
-    if (s.version === 'v2' && !runner.exes.v2) return "AutoHotkey v2 is not installed, so this v2 script can't run."
-    return undefined
+    if (runner.exes[s.version]) return undefined
+    return runner.ahkFolder && !runner.ahkFolder.works
+      ? `AutoHotkey isn't in the folder you chose any more, and ${s.version} isn't in the usual places. Fix it in Settings.`
+      : `AutoHotkey ${s.version} is not installed, so this ${s.version} script can't run.`
   }
 
   // Does AHK Shelf itself start with Windows? Without it, "Run at startup" waits until the app is opened
@@ -355,6 +356,11 @@ export default function App() {
           <p className="mb-1.5 font-medium text-slate-200">AutoHotkey</p>
           <p className="text-muted">v1: {runner ? (runner.exes.v1 ? '✓ installed' : '✕ not found') : '…'}</p>
           <p className="text-muted">v2: {runner ? (runner.exes.v2 ? '✓ installed' : '✕ not found') : '…'}</p>
+          {runner?.ahkFolder && !runner.ahkFolder.works && (
+            <button type="button" className="mt-1 text-left text-amber-300 underline" onClick={() => setShowSettings(true)}>
+              AutoHotkey isn't in the folder you chose, so I'm using the usual places
+            </button>
+          )}
           {runner && (!runner.exes.v1 || !runner.exes.v2) && (
             <button type="button" className="link-muted mt-1 underline" onClick={openWebsite}>
               Get AutoHotkey
@@ -484,7 +490,7 @@ export default function App() {
         </Dialog>
       )}
 
-      {showSettings && <SettingsDialog exes={runner?.exes} onClose={() => setShowSettings(false)} />}
+      {showSettings && <SettingsDialog exes={runner?.exes} folder={runner?.ahkFolder} onAhkChange={refresh} onClose={() => setShowSettings(false)} />}
 
       {showNew && (
         <NewScriptDialog

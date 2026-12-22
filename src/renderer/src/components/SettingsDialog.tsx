@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AhkExes } from '../../../shared/types'
+import type { AhkExes, AhkFolder } from '../../../shared/types'
 import { errorText } from '../errorText'
 import { Button } from './ui/Button'
 import { Dialog } from './ui/Dialog'
@@ -7,21 +7,34 @@ import { Toggle } from './ui/Toggle'
 
 interface Props {
   exes?: AhkExes
+  folder?: AhkFolder | null // the AutoHotkey folder the user chose
+  onAhkChange: () => void // "?" scripts may be checkable now
   onClose: () => void
 }
 
 // App-wide settings.
-export function SettingsDialog({ exes, onClose }: Props) {
+export function SettingsDialog({ exes, folder, onAhkChange, onClose }: Props) {
   const [launch, setLaunch] = useState<boolean | null>(null)
   const [error, setError] = useState('')
   const [claude, setClaude] = useState<boolean | null>(null) // may the Claude connector write scripts?
   const [claudeError, setClaudeError] = useState('')
+  const [ahkError, setAhkError] = useState('')
   const [claudeAdd, setClaudeAdd] = useState<'opened' | 'notFound' | null>(null) // after "Add to Claude"
 
   useEffect(() => {
     window.api.app.getLaunchAtStartup().then(setLaunch, () => setError("Couldn't read this setting from Windows."))
     window.api.claude.isAllowed().then(setClaude, () => setClaudeError("Couldn't read this setting."))
   }, [])
+
+  const changeAhk = async (change: () => Promise<void>) => {
+    setAhkError('')
+    try {
+      await change()
+      onAhkChange()
+    } catch (e) {
+      setAhkError(errorText(e))
+    }
+  }
 
   return (
     <Dialog title="Settings" onClose={onClose}>
@@ -100,10 +113,29 @@ export function SettingsDialog({ exes, onClose }: Props) {
           {claudeError && <p className="box-error">{claudeError}</p>}
         </div>
 
-        <div>
-          <p className="font-medium">AutoHotkey found</p>
-          <p className="text-muted text-xs break-all">v1: {exes?.v1 ?? 'not installed'}</p>
-          <p className="text-muted text-xs break-all">v2: {exes?.v2 ?? 'not installed'}</p>
+        <div className="flex flex-col gap-2">
+          <div>
+            <p className="font-medium">AutoHotkey found</p>
+            <p className="text-muted text-xs break-all">v1: {exes?.v1 ?? 'not found'}</p>
+            <p className="text-muted text-xs break-all">v2: {exes?.v2 ?? 'not found'}</p>
+          </div>
+          <p className="text-muted text-xs break-all">
+            {folder ? `Your folder: ${folder.path}` : 'Is AutoHotkey somewhere else? Choose its folder.'}
+          </p>
+          {folder && !folder.works && (
+            <p className="text-xs text-amber-300">AutoHotkey isn't in that folder, so I'm using the usual places.</p>
+          )}
+          <div className="flex gap-2">
+            <Button small onClick={() => changeAhk(window.api.app.chooseAhkFolder)}>
+              Choose folder…
+            </Button>
+            {folder && (
+              <Button small onClick={() => changeAhk(window.api.app.resetAhkFolder)}>
+                Find it automatically
+              </Button>
+            )}
+          </div>
+          {ahkError && <p className="box-error">{ahkError}</p>}
         </div>
 
         <div className="flex justify-end">

@@ -31,13 +31,13 @@ Style rule: short bullets. No walls of text.
 
 ## Current Commit Update
 
-- Date: 2026-12-21
-- Commit/PR: `chore: release 0.3.0`
+- Date: 2026-12-22
+- Commit/PR: `feat: choose the AutoHotkey folder, and run the window sandboxed`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - Version 0.3.0: Claude connector
+  - AutoHotkey folder setting, sandbox on, GitHub actions pinned to exact commits
 - User-visible impact:
-  - Installed copies can update once it's published
+  - AutoHotkey outside the usual folders (e.g. an unzipped copy) now works
 - Known risk/regression:
   - None
 
@@ -111,7 +111,8 @@ connector/server.ts, started by the Claude desktop app
   - v2: `Program Files\AutoHotkey\v2\AutoHotkey64.exe`
   - v1: newest `Program Files\AutoHotkey\v1.x\AutoHotkeyU64.exe`, or old-style `AutoHotkey\AutoHotkeyU64.exe`
   - Env `AHK_SHELF_AHK_ROOT` overrides the search folder (testing)
-  - Also looked for in `Program Files (x86)` and `%LOCALAPPDATA%\Programs`. There's no setting to pick another path
+  - Also looked for in `Program Files (x86)` and `%LOCALAPPDATA%\Programs`.
+  - **Settings → Choose folder…** (`ahkFolder` in `settings.json`) is searched first; what isn't in it comes from the usual places. It lives inside `findAhkExes()`, so the runner, v2 check, upgrade and connector all follow it. A folder without AutoHotkey is refused; if it goes bad later, the usual places are used and the app says so
 
 ### Upgrade (v1 → v2)
 - Uses the community **AHK-v2-script-converter** (github.com/mmikeww/AHK-v2-script-converter, Unlicense)
@@ -186,7 +187,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - `electron-builder.yml` — installer settings (NSIS, per-user, publish to GitHub)
 - `README.md`, `LICENSE` (MIT), `docs/screenshot.png` — what people see on GitHub. The screenshot uses made-up scripts and shows no private folders
 - `tests/` — tests. Ones that touch files import `tempApp.ts` first: it gives each test its own empty folder and blocks the real ones
-- `.github/workflows/check.yml` — the check GitHub runs at every push. It never publishes
+- `.github/workflows/check.yml` — the check GitHub runs at every push. It never publishes. Its actions are pinned to exact commits; `.github/dependabot.yml` makes GitHub open a pull request when there are newer ones
 - `connector/` — the Claude connector: `server.ts` (the MCP tools and what Claude is told about writing scripts) + `manifest.json`. It only passes requests to the running app
 - `tools/connector.mjs` — `npm run connector`: packs it into `resources/claude/AHK-Shelf-for-Claude.mcpb` (git-ignored, made at every build)
 - `tools/release.mjs` — `npm run release`: build, upload as one draft, check
@@ -210,6 +211,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
   - `runner.ts` — start/stop AutoHotkey processes
   - `successor.ts` — find or end the new process a script starts when it uses `Reload`
   - `ahkExes.ts` — find the v1/v2 AutoHotkey exes
+  - `chooseAhk.ts` — the AutoHotkey folder picked in Settings
   - `detectVersion.ts` — v1/v2 detection
   - `validateV2.ts` — load-only v2 check for scripts the rules can't place
   - `settings.ts` — load/save `settings.json`
@@ -243,7 +245,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 ### IPC
 - Do: add every new channel to `ipc.ts` **and** `preload/index.ts` **and** the types
 - Do: name channels `area:action` (e.g. `scripts:list`, `runner:start`)
-- Don't: turn on `nodeIntegration` or turn off `contextIsolation`
+- Don't: turn on `nodeIntegration` or turn off `contextIsolation` or `sandbox` (the preload can only import from `electron`, no Node modules)
 
 ### Components
 - Do: keep page state in `App.tsx`, pass handlers down as props
@@ -280,7 +282,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - **Add existing scripts…** or drop `.ahk` files on the window → copied in, never overwrites
 - Bell with all notices; update notice with **Download and restart**
 - Window remembers its size and place
-- **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle, "Let Claude write scripts" switch with an **Add to Claude** button, and which AHK exes were found
+- **Settings** dialog: "Launch AHK Shelf at Windows startup" toggle, "Let Claude write scripts" switch with an **Add to Claude** button, and which AHK exes were found, with **Choose folder…**
 - **Claude connector**: the user tells the Claude desktop app what they want, Claude writes the script and adds it. v2 code that AutoHotkey can't load is refused. Changing a script keeps a backup, and is refused if the file changed since Claude read it
 - Tray icon: click = open; right-click = Open, each script with a tick (click to start/stop), Quit
 - Closing the window hides it to the tray (one-time bubble says so); scripts keep running
@@ -309,6 +311,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 ## Common Pitfalls
 
+- `resources/converter/` is third-party code that runs on the user's PC when they click **Upgrade to v2…**. Read what changed before you update its pinned commit.
 - The Claude app from the Microsoft Store doesn't open `.mcpb` files on a double-click, so **Add to Claude** in Settings starts Claude with the file (`addToClaude.ts`). If Claude isn't found, it shows the file in File Explorer to drag in.
 - The connector can't move to Claude's Plugins page as a plugin: a plugin's local connector doesn't work in Claude's normal chat, only in Cowork and Claude Code (Claude docs, 2026-12-22). As an extension it works in chat, and it's still listed under "Your plugins".
 - Files that a program started by the Store version of Claude writes under AppData can end up in Claude's private copy. That's why the connector asks the app to save, and never writes files itself.
