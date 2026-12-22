@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest'
 import { temp } from './tempApp'
 import { hasAhk, put } from './realAhk'
+import { endReloadedNow } from '../src/main/successor'
 import { getRunnerState, restartScript, startScript, stopAll, stopScript } from '../src/main/runner'
 
 const WAIT = { timeout: 15_000, interval: 100 }
@@ -63,6 +64,8 @@ describe.skipIf(!hasAhk)('running scripts', { timeout: 40_000 }, () => {
     ['v1', v1, (first: string) => `if !FileExist("${first}")\n{\nFileAppend, x, ${first}\nReload\n}\n`],
     ['v2', v2, (first: string) => `if !FileExist("${first}") {\nFileAppend "x", "${first}"\nReload\n}\n`]
   ])('keeps hold of a %s script that reloads itself', async (_version, code, reload) => {
+    const script = join(temp.scripts, 'a.ahk')
+    onTestFinished(() => endReloadedNow([script])) // if the app lost it, don't leave it running
     put('a.ahk', code('hi', reload(join(temp.root, 'first.txt'))))
     await startScript('a.ahk')
     await vi.waitFor(() => expect(lines()).toEqual(['hi', 'hi']), WAIT)

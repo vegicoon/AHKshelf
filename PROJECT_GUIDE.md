@@ -311,6 +311,12 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 ## Common Pitfalls
 
+- **Signing and updates.** The installer isn't signed, so don't set `publisherName`: electron-updater then refuses every unsigned update, ours too.
+- **electron-builder 27 / electron-updater 7** (still alpha on 2026-12-22, ours stays on 26 / 6) changes this. Read its [migration pages](https://www.electron.build/docs/migration/v27-breaking-changes/) first, and test an update with a test copy of the app:
+  - `npm run release` will need an update key (`electron-builder create-update-key`, free). Then a stolen GitHub token alone can't push a fake update to copies that have the key. Keep the private key safe, off GitHub, with a backup
+  - No `publisherName` makes updates fail, unless `win.verifyUpdateCodeSignature: false` is set. Unsigned, we need that line
+  - With a signing service like SignPath, the installer is signed on their side, so `npm run release` on the PC is no longer enough
+- GitHub's Windows machines don't have AutoHotkey. `check.yml` downloads v1 and v2 for the tests, and the tests fail there if either is missing.
 - `resources/converter/` is third-party code that runs on the user's PC when they click **Upgrade to v2…**. Read what changed before you update its pinned commit.
 - The Claude app from the Microsoft Store doesn't open `.mcpb` files on a double-click, so **Add to Claude** in Settings starts Claude with the file (`addToClaude.ts`). If Claude isn't found, it shows the file in File Explorer to drag in.
 - The connector can't move to Claude's Plugins page as a plugin: a plugin's local connector doesn't work in Claude's normal chat, only in Cowork and Claude Code (Claude docs, 2026-12-22). As an extension it works in chat, and it's still listed under "Your plugins".
