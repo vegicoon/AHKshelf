@@ -4,7 +4,7 @@ import { MAX_REQUEST, pipePath, type ClaudeReply, type ClaudeRequest } from '../
 import type { ClaudeChange } from '../shared/types'
 import { findAhkExes } from './ahkExes'
 import { backUp, tidyBackups } from './backups'
-import { checkV2Code } from './checkV2'
+import { checkV1Code, checkV2Code } from './checkV2'
 import { detectVersion } from './detectVersion'
 import { getRunnerState } from './runner'
 import { addScript, getScriptsFolder, listScripts, readScript, saveScript } from './scripts'
@@ -35,9 +35,10 @@ async function check(code: string) {
   if (version === 'unknown') {
     throw new Error('Can\'t tell if this is v1 or v2. Add a line "#Requires AutoHotkey v2.0" (or v1.1) at the top.')
   }
-  if (version === 'v1') return { version, checked: false, problems: [], note: "AutoHotkey can only check v2 code, so this wasn't checked." }
-  const { ran, problems } = await checkV2Code(code, getScriptsFolder())
-  const note = ran ? undefined : 'AutoHotkey v2 is not installed or took too long, so this was not checked.'
+  const { ran, problems } = await (version === 'v1' ? checkV1Code : checkV2Code)(code, getScriptsFolder())
+  let note: string | undefined
+  if (!ran) note = `AutoHotkey ${version} is not installed or took too long, so this was not checked.`
+  else if (version === 'v1') note = "The v1 check doesn't notice a missing } or a Goto/Gosub to a missing label. Look for those yourself."
   return { version, checked: ran, problems, note }
 }
 

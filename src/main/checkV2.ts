@@ -36,28 +36,33 @@ export async function validateFile(
   const name = basename(path).replace(/;/g, '`;')
   await writeFile(wrapper, `#Warn All, ${warn}\n#Include "${name}"\n`, 'utf8')
   try {
-    return await new Promise<RawCheck>((resolve) => {
-      const child = spawn(exe, ['/Validate', '/ErrorStdOut', wrapper], { windowsHide: true, cwd: folder })
-      let stdout = ''
-      let stderr = ''
-      child.stdout?.on('data', (d) => (stdout += d.toString()))
-      child.stderr?.on('data', (d) => (stderr += d.toString()))
-      const timer = setTimeout(() => {
-        child.kill()
-        resolve({ exitCode: null, stdout, stderr })
-      }, timeoutMs)
-      child.on('error', () => {
-        clearTimeout(timer)
-        resolve({ exitCode: null, stdout, stderr })
-      })
-      child.on('exit', (code) => {
-        clearTimeout(timer)
-        resolve({ exitCode: code, stdout, stderr })
-      })
-    })
+    return await load(exe, ['/Validate', '/ErrorStdOut', wrapper], folder, timeoutMs)
   } finally {
     await rm(wrapper, { force: true })
   }
+}
+
+/** Start AutoHotkey with switches that only load a file, and wait for what it says. */
+function load(exe: string, args: string[], cwd: string, timeoutMs: number): Promise<RawCheck> {
+  return new Promise((resolve) => {
+    const child = spawn(exe, args, { windowsHide: true, cwd })
+    let stdout = ''
+    let stderr = ''
+    child.stdout?.on('data', (d) => (stdout += d.toString()))
+    child.stderr?.on('data', (d) => (stderr += d.toString()))
+    const timer = setTimeout(() => {
+      child.kill()
+      resolve({ exitCode: null, stdout, stderr })
+    }, timeoutMs)
+    child.on('error', () => {
+      clearTimeout(timer)
+      resolve({ exitCode: null, stdout, stderr })
+    })
+    child.on('close', (code) => {
+      clearTimeout(timer)
+      resolve({ exitCode: code, stdout, stderr })
+    })
+  })
 }
 
 /** Turn AHK's messages into a list. Extra lines ("Specifically: ...") join the message before them. */
@@ -96,6 +101,30 @@ export async function checkV2Code(code: string, folder: string): Promise<V2Check
     const problems = [...parseProblems(raw.stderr, 'error', file), ...parseProblems(raw.stdout, 'warning', file)]
     if (raw.exitCode !== 0 && !problems.some((p) => p.kind === 'error')) {
       problems.unshift({ kind: 'error', line: null, message: 'AutoHotkey v2 could not load this code.' })
+    }
+    return { ran: true, problems }
+  } finally {
+    await rm(file, { force: true })
+  }
+}
+
+/**
+ * Check v1 code that isn't saved yet, also WITHOUT running it. v1 has no /Validate, but /iLib loads
+ * a script, lists the library files it uses (we send that list to NUL) and exits.
+ * It finds less than the v2 check: a missing } or a Goto to a missing label isn't noticed.
+ */
+export async function checkV1Code(code: string, folder: string): Promise<V2Check> {
+  const exe = findAhkExes().v1
+  if (!exe) return { ran: false, problems: [] }
+
+  const file = join(folder, `.ahk-shelf-code-${randomUUID()}.tmp`)
+  await writeFile(file, `\uFEFF${code}`, 'utf8') // BOM: without it v1 misreads letters like é
+  try {
+    const raw = await load(exe, ['/iLib', 'NUL', '/ErrorStdOut', file], folder, 10_000)
+    if (raw.exitCode === null) return { ran: false, problems: [] }
+    const problems = parseProblems(raw.stderr, 'error', file)
+    if (raw.exitCode !== 0 && !problems.length) {
+      problems.push({ kind: 'error', line: null, message: 'AutoHotkey v1 could not load this code.' })
     }
     return { ran: true, problems }
   } finally {
