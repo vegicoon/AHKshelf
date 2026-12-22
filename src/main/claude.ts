@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { createServer, type Server, type Socket } from 'node:net'
 import { MAX_REQUEST, pipePath, type ClaudeReply, type ClaudeRequest } from '../shared/claudePipe'
 import type { ClaudeChange } from '../shared/types'
+import { findAhkExes } from './ahkExes'
 import { backUp, tidyBackups } from './backups'
 import { checkV2Code } from './checkV2'
 import { detectVersion } from './detectVersion'
@@ -56,7 +57,8 @@ export async function handleClaude(action: ClaudeRequest['action'], args: Record
   switch (action) {
     case 'list': {
       const { scripts } = await listScripts()
-      const { running, exes } = getRunnerState()
+      const { running } = getRunnerState()
+      const exes = findAhkExes()
       return {
         installed: { v1: !!exes.v1, v2: !!exes.v2 },
         scripts: scripts.map((s) => ({

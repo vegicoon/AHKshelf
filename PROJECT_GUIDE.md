@@ -32,14 +32,15 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-22
-- Commit/PR: `feat: choose the AutoHotkey folder, and run the window sandboxed`
+- Commit/PR: `fix: look for AutoHotkey less often`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - AutoHotkey folder setting, sandbox on, GitHub actions pinned to exact commits
+  - The app remembers where AutoHotkey was found, and looks again on start, Refresh, window focus and before running or checking a script
+  - Same version (0.3.1, not released yet): AutoHotkey folder setting, sandbox on, GitHub actions pinned
 - User-visible impact:
-  - AutoHotkey outside the usual folders (e.g. an unzipped copy) now works
+  - Less waiting when the chosen AutoHotkey folder is on a slow or sleeping drive
 - Known risk/regression:
-  - None
+  - The sandbox can only be tested by running the app: GitHub's check doesn't open a window. After an Electron update or a preload change, test by hand: open and save a script, drop in an `.ahk` file, switch a script on and off
 
 ### Blockers/Questions
 
@@ -107,7 +108,7 @@ connector/server.ts, started by the Claude desktop app
 ### Running
 - v2 scripts → AutoHotkey **v2** exe
 - v1 scripts → AutoHotkey **v1** exe
-- Exe paths auto-detected fresh on every start/refresh (`src/main/ahkExes.ts`):
+- Exe paths auto-detected again on every Refresh, window focus and script start (`src/main/ahkExes.ts`):
   - v2: `Program Files\AutoHotkey\v2\AutoHotkey64.exe`
   - v1: newest `Program Files\AutoHotkey\v1.x\AutoHotkeyU64.exe`, or old-style `AutoHotkey\AutoHotkeyU64.exe`
   - Env `AHK_SHELF_AHK_ROOT` overrides the search folder (testing)

@@ -7,21 +7,40 @@ import type { AhkExes, AhkFolder } from '../shared/types'
 // so the runner, the v2 check, the upgrade and the Claude connector all follow this choice.
 let chosen: string | null = null
 
+interface Found {
+  exes: AhkExes
+  folder: AhkFolder | null // the user's folder; null = none chosen
+}
+let last: Found | null = null // what the last look found
+
 export function useAhkFolder(folder: string | null): void {
   chosen = folder
+  last = null
 }
 
-/** The user's folder, and whether AutoHotkey is (still) in it. null = no folder chosen. */
-export function ahkFolderState(): AhkFolder | null {
-  if (!chosen) return null
-  const { v1, v2 } = findIn([chosen])
-  return { path: chosen, works: !!(v1 || v2) }
+/** Look on the disk now, so a newly installed version is picked up without restarting the app. */
+export function lookForAhk(): Found {
+  const exes = search()
+  let folder: AhkFolder | null = null
+  if (chosen) {
+    const { v1, v2 } = findIn([chosen])
+    folder = { path: chosen, works: !!(v1 || v2) }
+  }
+  return (last = { exes, folder })
 }
 
-// Find the AutoHotkey exes. Called fresh every time, so a newly installed version
-// is picked up without restarting the app.
-// The user's folder comes first. What isn't in it is looked for in the usual places.
+/** What the last look found. For things that ask often: the user's folder can be on a slow drive. */
+export function lastFoundAhk(): Found {
+  return last ?? lookForAhk()
+}
+
+/** The AutoHotkey exes, looked up now. For running or checking a script. */
 export function findAhkExes(): AhkExes {
+  return lookForAhk().exes
+}
+
+// The user's folder comes first. What isn't in it is looked for in the usual places.
+function search(): AhkExes {
   // AHK_SHELF_AHK_ROOT env var overrides where to look (for testing, e.g. "v1 not installed")
   if (process.env['AHK_SHELF_AHK_ROOT']) return findIn([process.env['AHK_SHELF_AHK_ROOT']])
   return findIn([

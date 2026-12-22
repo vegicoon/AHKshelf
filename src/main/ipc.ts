@@ -6,6 +6,7 @@ import { removeScriptSettings, setRunAtStartup, setVersionOverride } from './set
 import { getLaunchAtStartup, setLaunchAtStartup } from './startup'
 import { allowClaude, isClaudeAllowed } from './claude'
 import { chooseAhkFolder, resetAhkFolder } from './chooseAhk'
+import { lookForAhk } from './ahkExes'
 import { addToClaude } from './addToClaude'
 import { checkV2Code } from './checkV2'
 import { checkImport, importScripts } from './importScripts'
@@ -110,7 +111,10 @@ export function registerIpc(): void {
 
   ipcMain.handle('editor:unsaved', (_e, value: boolean) => setUnsaved(value === true))
 
-  ipcMain.handle('runner:state', () => getRunnerState())
+  ipcMain.handle('runner:state', () => {
+    lookForAhk() // the page asks this when it opens, on Refresh and when you come back to the window
+    return getRunnerState()
+  })
   ipcMain.handle('runner:start', (_e, id: string) => startScript(id))
   ipcMain.handle('runner:stop', (_e, id: string) => stopScript(id))
   ipcMain.handle('runner:restart', (_e, id: string) => restartScript(id))
