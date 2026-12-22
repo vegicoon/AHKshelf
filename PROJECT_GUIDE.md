@@ -12,7 +12,7 @@ Style rule: short bullets. No walls of text.
 |---|---|
 | App | AHK Shelf |
 | Purpose | One clean Windows app to hold, run and manage all your `.ahk` scripts |
-| Status | Steps 1–10 done. Version 0.3.1 is published on GitHub (22 Dec 2026) |
+| Status | Steps 1–10 done. Version 0.3.1 is published on GitHub (22 Dec 2026); 0.3.2 is not released yet |
 | Platform | Windows desktop (Electron) |
 | UI | React + TypeScript + Vite + Tailwind v4 |
 | Backend | None. Electron main process + IPC (no Express) |
@@ -32,10 +32,10 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-22
-- Commit/PR: `test: cover running, upgrading and the Claude pipe`
+- Commit/PR: `chore: release 0.3.2`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - After 0.3.1, not released yet: v1 code from Claude is checked too, new scripts can't get names Windows keeps for itself (CON, NUL...), more tests
+  - Version number is 0.3.2, not released yet. New since 0.3.1: v1 code from Claude is checked too, new scripts can't get names Windows keeps for itself (CON, NUL...), more tests
 - User-visible impact:
   - Claude finds more of its own mistakes in v1 scripts
 - Known risk/regression:
