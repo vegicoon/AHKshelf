@@ -23,6 +23,7 @@ Style rule: short bullets. No walls of text.
 | Build tool | electron-vite (builds main, preload, renderer) |
 | Build command | `npm run build` → `out/`; installer: `npm run package` → `dist\AHK-Shelf-Setup-<version>.exe`; release: `npm run release` |
 | Typecheck | `npm run typecheck` |
+| Tests | `npm test` (Vitest, in `tests/`). GitHub runs types, tests and build at every push |
 | Node | 20.19+ or 22.12+ (Vite 8 needs it) |
 | Branch | `rebuild` on github.com/vegicoon/ahkShelf |
 
@@ -31,12 +32,13 @@ Style rule: short bullets. No walls of text.
 ## Current Commit Update
 
 - Date: 2026-12-21
-- Commit/PR: `docs: add a README and the MIT license`
+- Commit/PR: `test: add tests and run them on GitHub`
 - Build step (1-10): after step 10 (code review fixes)
 - What changed (1-3 lines):
-  - New `README.md` with a screenshot, and `LICENSE` (MIT)
+  - 33 tests for version detection, saving scripts, adding scripts and settings: `npm test`
+  - `.github/workflows/check.yml` runs types, tests and build at every push
 - User-visible impact:
-  - The GitHub page now explains the app, how to install it and how to build it
+  - None in the app. GitHub shows a green check or a red cross on each push
 - Known risk/regression:
   - None
 
@@ -47,7 +49,7 @@ Style rule: short bullets. No walls of text.
 - Question:
   - None
 - Needed from next LLM/human:
-  - Evie decides on: automatic checks and tests on GitHub, signing the installer
+  - Evie decides on: signing the installer
 
 ---
 
@@ -181,6 +183,8 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - `electron.vite.config.ts` — build setup for all 3 parts
 - `electron-builder.yml` — installer settings (NSIS, per-user, publish to GitHub)
 - `README.md`, `LICENSE` (MIT), `docs/screenshot.png` — what people see on GitHub. The screenshot uses made-up scripts and shows no private folders
+- `tests/` — tests. Ones that touch files import `tempApp.ts` first: it gives each test its own empty folder and blocks the real ones
+- `.github/workflows/check.yml` — the check GitHub runs at every push. It never publishes
 - `tools/release.mjs` — `npm run release`: build, upload as one draft, check
 - `build/installer.nsh` — "where to install" page + uninstall/update keeps the scripts folder
 - `src/renderer/index.html` + `src/renderer/src/` — React entry (`main.tsx`, `App.tsx`)
@@ -278,7 +282,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 
 ### Planned
 - [ ] Rename scripts
-- [ ] Evie decides: automatic checks and tests on GitHub, linting, signing the installer
+- [ ] Evie decides: linting, signing the installer
 - [ ] Keep edits on the upgrade screen through a shutdown (the editor already does)
 
 ---
@@ -321,6 +325,7 @@ Installed copies check GitHub Releases of `vegicoon/ahkShelf` at start and every
 - A running dev copy blocks test copies (one-copy rule): set `AHK_SHELF_PROFILE` to a temp folder for tests.
 - Test with copies: set `AHK_SHELF_SCRIPTS` to a temp folder so real scripts aren't touched.
 - `overrides` in package.json forces patched versions: `dompurify` (monaco-editor pins an old one) and `semver` (electron-updater and electron-builder pin an old one).
+- Vitest stays on version 4 for now: version 5 needs Node 22.
 - `npm audit --omit=dev` = what ships in the app; keep that at 0. The other warnings are in electron-builder's own tools (`tar`, `plist`, `minimatch`): build time only, and fixed versions need Node 22 or are untested with it. Don't run `npm audit fix --force`: it installs an old electron-builder and electron-updater.
 - `scripts/*.ahk` are the user's own files: git-ignored, never delete them.
 - `dist`/`dist_electron`/`out` build folders go in `.gitignore` (a 154MB exe once broke a push).
